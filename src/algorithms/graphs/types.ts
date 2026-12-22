@@ -2,10 +2,19 @@ import type { EventNote, ExecEvent, Id, WorldSnapshot } from '@/core';
 import type { ComplexityProfile } from '@/algorithms/sorting/types';
 
 export const MAX_GRAPH_NODES = 150;
+export const MAX_FLOYD_WARSHALL_NODES = 25;
 export const GRAPH_CANVAS_W = 1000;
 export const GRAPH_CANVAS_H = 560;
 
-export type GraphAlgorithmId = 'bfs' | 'dfs' | 'dijkstra';
+export type GraphAlgorithmId =
+  | 'bfs'
+  | 'dfs'
+  | 'dijkstra'
+  | 'bellman-ford'
+  | 'floyd-warshall'
+  | 'prim'
+  | 'kruskal'
+  | 'topological-sort';
 
 export interface GraphNodeInput {
   readonly id: Id;
@@ -47,6 +56,10 @@ export interface GraphMeta {
   readonly weighted: boolean;
   readonly supportsTarget: boolean;
   readonly rejectNegativeWeights: boolean;
+  readonly requireUndirected?: boolean;
+  readonly requireDirected?: boolean;
+  readonly requiresStart?: boolean;
+  readonly subLabelMode?: 'dist' | 'timestamps' | 'inDegree' | 'component' | 'none';
   readonly maxNodes: number;
   readonly complexity: ComplexityProfile;
   readonly description: string;

@@ -31,11 +31,29 @@ export function GraphInspectorPanel({
   const frontiers = Array.from(world.frontiers.values());
   const frames = world.frames;
   const graphNodes = Array.from(world.nodes.values()).filter((n) => n.structure === 'graph');
+  const ufNodes = Array.from(world.nodes.values()).filter((n) => n.structure === 'uf');
+  const hasNegativeCycle = world.vars.get('hasNegativeCycle') === true;
+  const hasCycle = world.vars.get('hasCycle') === true;
+  const isForest = world.vars.get('isForest') === true;
+  const totalWeight = world.vars.get('totalWeight');
+  const componentCount = world.vars.get('componentCount');
+  const showSummary =
+    hasNegativeCycle ||
+    hasCycle ||
+    meta.id === 'prim' ||
+    meta.id === 'kruskal' ||
+    meta.id === 'bellman-ford' ||
+    meta.id === 'topological-sort';
 
   const nodeLabel = (id: string | null): string => {
     if (!id) return '—';
     const node = world.nodes.get(id);
     return node?.structure === 'graph' ? node.fields.label : id;
+  };
+
+  const ufLabel = (id: string): string => {
+    const node = world.nodes.get(id);
+    return node?.structure === 'uf' ? node.fields.label : id;
   };
 
   return (
@@ -45,6 +63,29 @@ export function GraphInspectorPanel({
         fileName={meta.fileName}
         activeAnchor={engineSnap.overlay?.line ?? null}
       />
+
+      {showSummary && engineSnap.eventCount > 0 && (
+        <section className="flex flex-wrap items-center gap-1.5 border-b border-border px-3 py-2" aria-label="Algorithm summary">
+          {hasNegativeCycle && <Badge tone="swap">NEGATIVE CYCLE</Badge>}
+          {hasCycle && <Badge tone="swap">CYCLE DETECTED</Badge>}
+          {(meta.id === 'prim' || meta.id === 'kruskal') && (
+            <>
+              <Badge tone={isForest ? 'compare' : 'done'}>
+                {isForest ? `FOREST (${String(componentCount ?? 0)} comps)` : 'SPANNING TREE'}
+              </Badge>
+              <Badge tone="neutral">weight={String(totalWeight ?? 0)}</Badge>
+            </>
+          )}
+          {meta.id === 'bellman-ford' && !hasNegativeCycle && (
+            <Badge tone="neutral">pass {String(world.vars.get('pass') ?? 0)}</Badge>
+          )}
+          {meta.id === 'topological-sort' && !hasCycle && (
+            <Badge tone="neutral">
+              {String(world.vars.get('orderedCount') ?? 0)}/{graphNodes.length} ordered
+            </Badge>
+          )}
+        </section>
+      )}
 
       {/* Frontiers (Queue / Stack / PQ / Visit Order / Settled) */}
       {frontiers.map((frontier) => (
@@ -122,12 +163,61 @@ export function GraphInspectorPanel({
         </section>
       )}
 
-      {/* Distances & Predecessors (Dijkstra / BFS / DFS) */}
-      {graphNodes.length > 0 && (
+      {/* Union-Find Table (Kruskal) */}
+      {ufNodes.length > 0 && (
+        <section className="border-b border-border p-3" aria-label="Union-Find sets" data-testid="uf-panel">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-[12px] font-semibold text-text">Union-Find</h2>
+            <span className="font-mono text-[11px] tabular-nums text-text-muted">
+              {String(componentCount ?? ufNodes.length)} set(s)
+            </span>
+          </div>
+          <div className="max-h-[190px] overflow-auto rounded-[6px] border border-border bg-bg">
+            <table className="w-full border-collapse text-left font-mono text-[11px] tabular-nums">
+              <thead>
+                <tr className="sticky top-0 border-b border-border bg-panel text-[10px] uppercase tracking-wider text-text-muted">
+                  <th className="px-2 py-1">Node</th>
+                  <th className="px-2 py-1 text-right">Parent</th>
+                  <th className="px-2 py-1 text-right">Rank</th>
+                  <th className="px-2 py-1 text-right">Size</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {ufNodes.slice(0, 60).map((n) => {
+                  if (n.structure !== 'uf') return null;
+                  const isRoot = n.fields.parent === n.id;
+                  return (
+                    <tr key={n.id} className={isRoot ? 'bg-done-bg/40' : ''}>
+                      <td className="px-2 py-1 text-text">
+                        {n.fields.label}
+                        {isRoot && <span className="ml-1 text-[8.5px] text-done">ROOT</span>}
+                      </td>
+                      <td className="px-2 py-1 text-right text-text-muted">
+                        {ufLabel(n.fields.parent)}
+                      </td>
+                      <td className="px-2 py-1 text-right text-text">{n.fields.rank}</td>
+                      <td className="px-2 py-1 text-right text-text">{n.fields.size}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {/* Distances & Predecessors / In-degree / Components (omitted for Floyd-Warshall matrix view) */}
+      {graphNodes.length > 0 && meta.id !== 'floyd-warshall' && (
         <section className="border-b border-border p-3" aria-label="Distances and predecessors">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="text-[12px] font-semibold text-text">
-              {meta.id === 'dfs' ? 'Timestamps & Tree' : 'Distances & Predecessors'}
+              {meta.id === 'dfs'
+                ? 'Timestamps & Tree'
+                : meta.id === 'topological-sort'
+                  ? 'In-Degrees'
+                  : meta.id === 'prim' || meta.id === 'kruskal'
+                    ? 'Components'
+                    : 'Distances & Predecessors'}
             </h2>
             <span className="font-mono text-[11px] tabular-nums text-text-muted">
               {graphNodes.length} nodes
@@ -140,7 +230,13 @@ export function GraphInspectorPanel({
                 <tr className="sticky top-0 border-b border-border bg-panel text-[10px] uppercase tracking-wider text-text-muted">
                   <th className="px-2.5 py-1">Node</th>
                   <th className="px-2.5 py-1 text-right">
-                    {meta.id === 'dfs' ? 'Disc/Fin' : 'Dist'}
+                    {meta.id === 'dfs'
+                      ? 'Disc/Fin'
+                      : meta.id === 'topological-sort'
+                        ? 'In-deg'
+                        : meta.id === 'prim' || meta.id === 'kruskal'
+                          ? 'Comp'
+                          : 'Dist'}
                   </th>
                   <th className="px-2.5 py-1 text-right">Pred</th>
                 </tr>
@@ -148,7 +244,7 @@ export function GraphInspectorPanel({
               <tbody className="divide-y divide-border">
                 {graphNodes.slice(0, 60).map((n) => {
                   if (n.structure !== 'graph') return null;
-                  const isStart = n.id === startId;
+                  const isStart = meta.requiresStart !== false && n.id === startId;
                   const isTarget = targetId !== null && n.id === targetId;
                   return (
                     <tr
@@ -163,9 +259,13 @@ export function GraphInspectorPanel({
                       <td className="px-2.5 py-1 text-right text-text">
                         {meta.id === 'dfs'
                           ? `${n.fields.discovered ?? '—'}/${n.fields.finished ?? '—'}`
-                          : n.fields.dist === null
-                            ? '∞'
-                            : n.fields.dist}
+                          : meta.id === 'topological-sort'
+                            ? n.fields.inDegree
+                            : meta.id === 'prim' || meta.id === 'kruskal'
+                              ? (n.fields.component ?? '—')
+                              : n.fields.dist === null
+                                ? '∞'
+                                : n.fields.dist}
                       </td>
                       <td className="px-2.5 py-1 text-right text-text-muted">
                         {nodeLabel(n.fields.pred)}

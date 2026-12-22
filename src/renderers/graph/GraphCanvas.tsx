@@ -36,6 +36,7 @@ export interface GraphCanvasProps {
   readonly targetId: Id | null;
   readonly showWeights: boolean;
   readonly showTimestamps?: boolean;
+  readonly subLabelMode?: 'dist' | 'timestamps' | 'inDegree' | 'component' | 'none';
   readonly canvasWidth?: number;
   readonly canvasHeight?: number;
   readonly onAddNodeAt: (x: number, y: number) => void;
@@ -67,6 +68,16 @@ function getNodeVisual(
   isSelected: boolean,
   isConnectFrom: boolean,
 ): NodeVisual {
+  if (flags?.has('cycle')) {
+    return {
+      fill: 'var(--state-error-bg)',
+      stroke: 'var(--state-error)',
+      text: 'var(--state-error)',
+      strokeWidth: 2.8,
+      patternId: 'g-pat-swap',
+      tag: 'CYC',
+    };
+  }
   if (flags?.has('path')) {
     return {
       fill: 'var(--state-swap-bg)',
@@ -133,6 +144,14 @@ function getEdgeVisual(
   isSelected: boolean,
   directed: boolean,
 ): EdgeVisual {
+  if (flags?.has('cycle')) {
+    return {
+      stroke: 'var(--state-error)',
+      width: 3.4,
+      dash: '7 3',
+      marker: directed ? 'url(#arrow-swap)' : '',
+    };
+  }
   if (flags?.has('path')) {
     return {
       stroke: 'var(--state-swap)',
@@ -214,6 +233,7 @@ export function GraphCanvas({
   targetId,
   showWeights,
   showTimestamps = false,
+  subLabelMode,
   canvasWidth = DEFAULT_W,
   canvasHeight = DEFAULT_H,
   onAddNodeAt,
@@ -613,6 +633,11 @@ export function GraphCanvas({
               worldNode?.structure === 'graph' ? worldNode.fields.discovered : null;
             const finVal =
               worldNode?.structure === 'graph' ? worldNode.fields.finished : null;
+            const inDegVal =
+              worldNode?.structure === 'graph' ? worldNode.fields.inDegree : 0;
+            const compVal =
+              worldNode?.structure === 'graph' ? worldNode.fields.component : null;
+            const effectiveSubMode = subLabelMode ?? (showTimestamps ? 'timestamps' : 'dist');
             const isStart = node.id === startId;
             const isTarget = targetId !== null && node.id === targetId;
 
@@ -623,7 +648,7 @@ export function GraphCanvas({
                 role="button"
                 tabIndex={0}
                 data-node-id={node.id}
-                aria-label={`Node ${node.label}${isStart ? ' (start)' : ''}${isTarget ? ' (target)' : ''}${hasTrace ? `, dist ${distVal === null ? 'infinity' : distVal}` : ''}`}
+                aria-label={`Node ${node.label}${isStart ? ' (start)' : ''}${isTarget ? ' (target)' : ''}${hasTrace && effectiveSubMode === 'dist' ? `, dist ${distVal === null ? 'infinity' : distVal}` : ''}${hasTrace && effectiveSubMode === 'inDegree' ? `, in-degree ${inDegVal}` : ''}${hasTrace && flags?.has('cycle') ? ', in cycle' : ''}`}
                 onPointerDown={(ev) => handleNodePointerDown(ev, node.id)}
                 onPointerMove={(ev) => handleNodePointerMove(ev, node.id)}
                 onPointerUp={(ev) => handleNodePointerUp(ev, node.id)}
@@ -637,14 +662,22 @@ export function GraphCanvas({
                       : 'cursor-pointer focus:outline-none'
                 }
               >
-                {/* Path/focus outer ring */}
-                {(node.id === selectedNodeId || flags?.has('path')) && (
+                {/* Path/cycle/focus outer ring */}
+                {(node.id === selectedNodeId || flags?.has('path') || flags?.has('cycle')) && (
                   <circle
                     r={nodeR + 5}
                     fill="none"
-                    stroke={flags?.has('path') ? 'var(--state-swap)' : 'var(--focus-ring)'}
+                    stroke={
+                      flags?.has('cycle')
+                        ? 'var(--state-error)'
+                        : flags?.has('path')
+                          ? 'var(--state-swap)'
+                          : 'var(--focus-ring)'
+                    }
                     strokeWidth="1.5"
-                    strokeDasharray={node.id === selectedNodeId ? '3 2' : undefined}
+                    strokeDasharray={
+                      node.id === selectedNodeId || flags?.has('cycle') ? '3 2' : undefined
+                    }
                   />
                 )}
 
@@ -697,11 +730,22 @@ export function GraphCanvas({
                   </g>
                 )}
 
-                {/* Non-color state tag + dist / timestamps below node */}
+                {/* Non-color state tag + dist / timestamps / in-degree / component below node */}
                 {!dense && hasTrace && (() => {
-                  const subText = showTimestamps
-                    ? `${discVal ?? '—'}/${finVal ?? '—'}${vis.tag ? ` · ${vis.tag}` : ''}`
-                    : `d=${distVal === null ? '∞' : distVal}${vis.tag ? ` · ${vis.tag}` : ''}`;
+                  const base =
+                    effectiveSubMode === 'timestamps'
+                      ? `${discVal ?? '—'}/${finVal ?? '—'}`
+                      : effectiveSubMode === 'inDegree'
+                        ? `in=${inDegVal}`
+                        : effectiveSubMode === 'component'
+                          ? compVal === null
+                            ? '—'
+                            : `c=${compVal}`
+                          : effectiveSubMode === 'none'
+                            ? ''
+                            : `d=${distVal === null ? '∞' : distVal}`;
+                  const subText = base && vis.tag ? `${base} · ${vis.tag}` : base || vis.tag;
+                  if (!subText) return null;
                   const pillW = Math.max(28, subText.length * 5.8 + 8);
                   return (
                     <g transform={`translate(0, ${nodeR + 13})`}>

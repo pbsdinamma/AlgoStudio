@@ -147,7 +147,7 @@ export const GRAPH_PRESETS: readonly GraphPreset[] = [
   {
     id: 'negative-weight',
     name: 'Negative Edge Case',
-    description: 'Contains a negative edge weight (-3) to verify Dijkstra rejection.',
+    description: 'Contains a negative edge weight (-3) to verify Dijkstra rejection and Bellman-Ford / Floyd-Warshall relaxation.',
     build: () => {
       const nodes: GraphNodeInput[] = [
         { id: 'n:A', label: 'A' },
@@ -172,6 +172,152 @@ export const GRAPH_PRESETS: readonly GraphPreset[] = [
         positions,
         startId: 'n:A',
         targetId: 'n:D',
+      };
+    },
+  },
+  {
+    id: 'negative-cycle',
+    name: 'Negative Cycle Case',
+    description: 'Directed 5-node graph with a reachable negative cycle (B → C → D → B, total -3).',
+    build: () => {
+      const nodes: GraphNodeInput[] = [
+        { id: 'n:A', label: 'A' },
+        { id: 'n:B', label: 'B' },
+        { id: 'n:C', label: 'C' },
+        { id: 'n:D', label: 'D' },
+        { id: 'n:E', label: 'E' },
+      ];
+      const edges: GraphEdgeInput[] = [
+        { id: 'e:1', from: 'n:A', to: 'n:B', weight: 1 },
+        { id: 'e:2', from: 'n:B', to: 'n:C', weight: 2 },
+        { id: 'e:3', from: 'n:C', to: 'n:D', weight: -6 },
+        { id: 'e:4', from: 'n:D', to: 'n:B', weight: 1 },
+        { id: 'e:5', from: 'n:D', to: 'n:E', weight: 3 },
+      ];
+      const positions: Record<string, { x: number; y: number }> = {
+        'n:A': { x: 140, y: 280 },
+        'n:B': { x: 360, y: 280 },
+        'n:C': { x: 540, y: 130 },
+        'n:D': { x: 640, y: 400 },
+        'n:E': { x: 850, y: 400 },
+      };
+      return {
+        graph: { directed: true, nodes, edges },
+        positions,
+        startId: 'n:A',
+        targetId: 'n:E',
+      };
+    },
+  },
+  {
+    id: 'disconnected-mst',
+    name: 'Disconnected Forest',
+    description: 'Undirected 7-node weighted graph with 2 separate components to verify spanning forest output.',
+    build: () => {
+      const nodes: GraphNodeInput[] = [
+        { id: 'n:A', label: 'A' },
+        { id: 'n:B', label: 'B' },
+        { id: 'n:C', label: 'C' },
+        { id: 'n:D', label: 'D' },
+        { id: 'n:E', label: 'E' },
+        { id: 'n:F', label: 'F' },
+        { id: 'n:G', label: 'G' },
+      ];
+      const edges: GraphEdgeInput[] = [
+        { id: 'e:1', from: 'n:A', to: 'n:B', weight: 2 },
+        { id: 'e:2', from: 'n:A', to: 'n:C', weight: 5 },
+        { id: 'e:3', from: 'n:B', to: 'n:C', weight: 1 },
+        { id: 'e:4', from: 'n:B', to: 'n:D', weight: 4 },
+        { id: 'e:5', from: 'n:C', to: 'n:D', weight: 3 },
+        { id: 'e:6', from: 'n:E', to: 'n:F', weight: 6 },
+        { id: 'e:7', from: 'n:F', to: 'n:G', weight: 2 },
+        { id: 'e:8', from: 'n:E', to: 'n:G', weight: 7 },
+      ];
+      const positions: Record<string, { x: number; y: number }> = {
+        'n:A': { x: 140, y: 180 },
+        'n:B': { x: 320, y: 140 },
+        'n:C': { x: 240, y: 390 },
+        'n:D': { x: 460, y: 320 },
+        'n:E': { x: 690, y: 170 },
+        'n:F': { x: 860, y: 240 },
+        'n:G': { x: 740, y: 420 },
+      };
+      return {
+        graph: { directed: false, nodes, edges },
+        positions,
+        startId: 'n:A',
+        targetId: 'n:G',
+      };
+    },
+  },
+  {
+    id: 'dag-course',
+    name: 'DAG (Topo Sort)',
+    description: 'Directed acyclic 6-node prerequisite graph with multiple sources.',
+    build: () => {
+      const nodes: GraphNodeInput[] = [
+        { id: 'n:A', label: 'A' },
+        { id: 'n:B', label: 'B' },
+        { id: 'n:C', label: 'C' },
+        { id: 'n:D', label: 'D' },
+        { id: 'n:E', label: 'E' },
+        { id: 'n:F', label: 'F' },
+      ];
+      const edges: GraphEdgeInput[] = [
+        { id: 'e:1', from: 'n:A', to: 'n:C', weight: 1 },
+        { id: 'e:2', from: 'n:B', to: 'n:C', weight: 1 },
+        { id: 'e:3', from: 'n:B', to: 'n:D', weight: 1 },
+        { id: 'e:4', from: 'n:C', to: 'n:E', weight: 1 },
+        { id: 'e:5', from: 'n:D', to: 'n:F', weight: 1 },
+        { id: 'e:6', from: 'n:E', to: 'n:F', weight: 1 },
+      ];
+      const positions: Record<string, { x: number; y: number }> = {
+        'n:A': { x: 160, y: 170 },
+        'n:B': { x: 160, y: 390 },
+        'n:C': { x: 400, y: 220 },
+        'n:D': { x: 440, y: 410 },
+        'n:E': { x: 650, y: 220 },
+        'n:F': { x: 840, y: 320 },
+      };
+      return {
+        graph: { directed: true, nodes, edges },
+        positions,
+        startId: 'n:A',
+        targetId: 'n:F',
+      };
+    },
+  },
+  {
+    id: 'directed-cycle',
+    name: 'Directed Cycle Case',
+    description: 'Directed 5-node graph containing cycle B → C → D → B to verify Topological Sort rejection.',
+    build: () => {
+      const nodes: GraphNodeInput[] = [
+        { id: 'n:A', label: 'A' },
+        { id: 'n:B', label: 'B' },
+        { id: 'n:C', label: 'C' },
+        { id: 'n:D', label: 'D' },
+        { id: 'n:E', label: 'E' },
+      ];
+      const edges: GraphEdgeInput[] = [
+        { id: 'e:1', from: 'n:A', to: 'n:B', weight: 1 },
+        { id: 'e:2', from: 'n:B', to: 'n:C', weight: 1 },
+        { id: 'e:3', from: 'n:C', to: 'n:D', weight: 1 },
+        { id: 'e:4', from: 'n:D', to: 'n:B', weight: 1 },
+        { id: 'e:5', from: 'n:D', to: 'n:E', weight: 1 },
+      ];
+      const positions: Record<string, { x: number; y: number }> = {
+        'n:A': { x: 140, y: 280 },
+        'n:B': { x: 370, y: 280 },
+        'n:C': { x: 560, y: 140 },
+        'n:D': { x: 640, y: 390 },
+        'n:E': { x: 850, y: 390 },
+      };
+      return {
+        graph: { directed: true, nodes, edges },
+        positions,
+        startId: 'n:A',
+        targetId: 'n:E',
       };
     },
   },

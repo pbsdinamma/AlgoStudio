@@ -21,7 +21,7 @@ describe('AppShell and DashboardCatalog', () => {
     });
   });
 
-  it('renders planned modules as non-clickable with zero dead hash links', () => {
+  it('renders all 32 modules as ready links with zero dead hash links', () => {
     const { container } = render(
       <AppShell title="Catalog">
         <DashboardCatalog />
@@ -31,9 +31,9 @@ describe('AppShell and DashboardCatalog', () => {
     expect(container.querySelectorAll('a[href="#"]').length).toBe(0);
 
     const catalog = screen.getByRole('region', { name: 'Algorithm catalog' });
-    expect(within(catalog).getAllByText('Planned')).toHaveLength(5);
-    expect(within(catalog).getAllByText('Ready')).toHaveLength(27);
-    expect(within(catalog).queryAllByRole('link')).toHaveLength(27);
+    expect(within(catalog).queryAllByText('Planned')).toHaveLength(0);
+    expect(within(catalog).getAllByText('Ready')).toHaveLength(32);
+    expect(within(catalog).queryAllByRole('link')).toHaveLength(32);
     expect(within(catalog).getByRole('link', { name: /Bubble Sort/i })).toHaveAttribute(
       'href',
       '/sorting/bubble',
@@ -58,8 +58,15 @@ describe('AppShell and DashboardCatalog', () => {
       'href',
       '/trees/avl',
     );
+    expect(within(catalog).getByRole('link', { name: /Bellman-Ford/i })).toHaveAttribute(
+      'href',
+      '/graphs/bellman-ford',
+    );
+    expect(within(catalog).getByRole('link', { name: /Topological Sort/i })).toHaveAttribute(
+      'href',
+      '/graphs/topological-sort',
+    );
     expect(within(catalog).queryAllByRole('button')).toHaveLength(0);
-    expect(within(catalog).getByText('Bellman-Ford')).toBeInTheDocument();
     expect(within(catalog).getByText('Matrix Chain Multiplication')).toBeInTheDocument();
   });
 
@@ -81,7 +88,7 @@ describe('AppShell and DashboardCatalog', () => {
     expect(document.documentElement.dataset['theme']).toBe('dark');
   });
 
-  it('opens command palette, filters, switches theme, and keeps planned items disabled', async () => {
+  it('opens command palette, filters, switches theme, and navigates ready items', async () => {
     const user = userEvent.setup();
     render(
       <AppShell title="Catalog">
@@ -104,8 +111,8 @@ describe('AppShell and DashboardCatalog', () => {
     const reopened = await screen.findByTestId('command-palette');
     const reopenedSearch = within(reopened).getByLabelText('Search commands');
     await user.type(reopenedSearch, 'Bellman-Ford');
-    const plannedItem = within(reopened).getByText('Bellman-Ford').closest('li');
-    expect(plannedItem).toHaveAttribute('data-status', 'planned');
+    const item = within(reopened).getByRole('button', { name: /Bellman-Ford/i }).closest('li');
+    expect(item).toHaveAttribute('data-status', 'ready');
 
     await user.keyboard('{Escape}');
     await waitForElementToBeRemoved(() => screen.queryByTestId('command-palette'));

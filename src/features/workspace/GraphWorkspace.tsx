@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { getGraphAlgorithm } from '@/algorithms/registry';
 import { GRAPH_PRESETS, buildRandomGraph } from '@/algorithms/graphs/presets';
-import { MAX_GRAPH_NODES, type GraphRunInput } from '@/algorithms/graphs/types';
+import { type GraphRunInput } from '@/algorithms/graphs/types';
 import {
   EngineController,
   PlayerController,
@@ -43,6 +43,7 @@ import { ExecutionTape } from '@/features/playback/ExecutionTape';
 import { PlaybackBar } from '@/features/playback/PlaybackBar';
 import { AppShell } from '@/features/workspace/AppShell';
 import { isEditableTarget } from '@/features/workspace/useGlobalShortcuts';
+import { FloydWarshallMatrix } from '@/renderers/graph/FloydWarshallMatrix';
 import { GraphCanvas, type EditorToolMode } from '@/renderers/graph/GraphCanvas';
 import type { TraceWorkerRequest, TraceWorkerResponse } from '@/workers/traceProtocol';
 
@@ -61,11 +62,29 @@ function nextSeed(prev: number): number {
   return (Math.imul(prev + 1, 1664525) + 1013904223) >>> 0;
 }
 
+function defaultPresetForAlgorithm(algorithmId: string): string {
+  switch (algorithmId) {
+    case 'bellman-ford':
+    case 'floyd-warshall':
+      return 'negative-weight';
+    case 'prim':
+    case 'kruskal':
+      return 'undirected-mesh';
+    case 'topological-sort':
+      return 'dag-course';
+    default:
+      return GRAPH_PRESETS[0]!.id;
+  }
+}
+
 export function GraphWorkspace({ algorithmId }: GraphWorkspaceProps) {
   const algo = getGraphAlgorithm(algorithmId);
-  const initialPreset = GRAPH_PRESETS[0]!.build(42);
+  const initialPresetId = defaultPresetForAlgorithm(algorithmId);
+  const initialPresetDef =
+    GRAPH_PRESETS.find((p) => p.id === initialPresetId) ?? GRAPH_PRESETS[0]!;
+  const initialPreset = initialPresetDef.build(42);
 
-  const [presetId, setPresetId] = useState<string>(GRAPH_PRESETS[0]!.id);
+  const [presetId, setPresetId] = useState<string>(initialPresetDef.id);
   const [seed, setSeed] = useState<number>(42);
   const [history, setHistory] = useState<GraphEditorHistory>(() =>
     createInitialHistory(initialPreset.graph, initialPreset.positions),
@@ -517,26 +536,28 @@ export function GraphWorkspace({ algorithmId }: GraphWorkspaceProps) {
             {graph.directed ? 'Directed' : 'Undirected'}
           </Button>
 
-          <label className="flex items-center gap-1 rounded-[6px] border border-border bg-bg px-1.5 py-0.5">
-            <span className="font-mono text-[10px] uppercase text-text-muted">Start</span>
-            <select
-              value={startId}
-              onChange={(e) => {
-                setStartId(e.target.value);
-                startRun(graph, e.target.value, targetId);
-              }}
-              aria-label="Start node"
-              data-testid="graph-start-select"
-              className="bg-bg font-mono text-[11px] text-text focus:outline-none"
-            >
-              {graph.nodes.length === 0 && <option value="">—</option>}
-              {graph.nodes.map((n) => (
-                <option key={n.id} value={n.id}>
-                  {n.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          {(algo.meta.requiresStart !== false || algo.meta.supportsTarget) && (
+            <label className="flex items-center gap-1 rounded-[6px] border border-border bg-bg px-1.5 py-0.5">
+              <span className="font-mono text-[10px] uppercase text-text-muted">Start</span>
+              <select
+                value={startId}
+                onChange={(e) => {
+                  setStartId(e.target.value);
+                  startRun(graph, e.target.value, targetId);
+                }}
+                aria-label="Start node"
+                data-testid="graph-start-select"
+                className="bg-bg font-mono text-[11px] text-text focus:outline-none"
+              >
+                {graph.nodes.length === 0 && <option value="">—</option>}
+                {graph.nodes.map((n) => (
+                  <option key={n.id} value={n.id}>
+                    {n.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
 
           {algo.meta.supportsTarget && (
             <label className="flex items-center gap-1 rounded-[6px] border border-border bg-bg px-1.5 py-0.5">
@@ -697,7 +718,7 @@ export function GraphWorkspace({ algorithmId }: GraphWorkspaceProps) {
           </div>
 
           <span className="ml-auto font-mono text-[10px] tabular-nums text-text-muted">
-            {graph.nodes.length}/{MAX_GRAPH_NODES} nodes · {graph.edges.length} edges
+            {graph.nodes.length}/{algo.meta.maxNodes} nodes · {graph.edges.length} edges
           </span>
         </div>
 
@@ -821,31 +842,41 @@ export function GraphWorkspace({ algorithmId }: GraphWorkspaceProps) {
           </div>
         )}
 
-        <GraphCanvas
-          engine={engine}
-          nodes={graph.nodes}
-          edges={graph.edges}
-          directed={graph.directed}
-          positions={positions}
-          mode={mode}
-          selectedNodeId={selectedNodeId}
-          selectedEdgeId={selectedEdgeId}
-          connectFromId={connectFromId}
-          startId={startId}
-          targetId={algo.meta.supportsTarget ? targetId : null}
-          showWeights={algo.meta.weighted || graph.edges.length <= 24}
-          showTimestamps={algo.meta.id === 'dfs'}
-          onAddNodeAt={handleAddNodeAt}
-          onSelectNode={handleSelectNode}
-          onSelectEdge={handleSelectEdge}
-          onConnectNodeClick={handleConnectNodeClick}
-          onDeleteNode={handleDeleteNode}
-          onDeleteEdge={handleDeleteEdge}
-          onMoveNodeStart={handleMoveStart}
-          onMoveNodeDrag={handleMoveDrag}
-          onMoveNodeEnd={handleMoveEnd}
-          onMoveNodeKeyboard={handleMoveKeyboard}
-        />
+        <div
+          className={
+            algo.meta.id === 'floyd-warshall'
+              ? 'flex min-h-0 flex-1 flex-col lg:flex-row'
+              : 'flex min-h-0 flex-1 flex-col'
+          }
+        >
+          <GraphCanvas
+            engine={engine}
+            nodes={graph.nodes}
+            edges={graph.edges}
+            directed={graph.directed}
+            positions={positions}
+            mode={mode}
+            selectedNodeId={selectedNodeId}
+            selectedEdgeId={selectedEdgeId}
+            connectFromId={connectFromId}
+            startId={algo.meta.requiresStart !== false || algo.meta.supportsTarget ? startId : ''}
+            targetId={algo.meta.supportsTarget ? targetId : null}
+            showWeights={algo.meta.weighted || graph.edges.length <= 24}
+            showTimestamps={algo.meta.id === 'dfs'}
+            subLabelMode={algo.meta.subLabelMode}
+            onAddNodeAt={handleAddNodeAt}
+            onSelectNode={handleSelectNode}
+            onSelectEdge={handleSelectEdge}
+            onConnectNodeClick={handleConnectNodeClick}
+            onDeleteNode={handleDeleteNode}
+            onDeleteEdge={handleDeleteEdge}
+            onMoveNodeStart={handleMoveStart}
+            onMoveNodeDrag={handleMoveDrag}
+            onMoveNodeEnd={handleMoveEnd}
+            onMoveNodeKeyboard={handleMoveKeyboard}
+          />
+          {algo.meta.id === 'floyd-warshall' && <FloydWarshallMatrix engine={engine} />}
+        </div>
 
         {/* Narration + policy note */}
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-panel px-4 py-2">

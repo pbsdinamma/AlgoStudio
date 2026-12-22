@@ -17,9 +17,14 @@ import { DOUBLY_LINKED_LIST_STRUCTURE } from './linear/doubly-linked-list';
 import { QUEUE_STRUCTURE } from './linear/queue';
 import { SINGLY_LINKED_LIST_STRUCTURE } from './linear/singly-linked-list';
 import { STACK_STRUCTURE } from './linear/stack';
+import { BELLMAN_FORD_ALGORITHM } from './graphs/bellman-ford';
 import { BFS_ALGORITHM } from './graphs/bfs';
 import { DFS_ALGORITHM } from './graphs/dfs';
 import { DIJKSTRA_ALGORITHM } from './graphs/dijkstra';
+import { FLOYD_WARSHALL_ALGORITHM } from './graphs/floyd-warshall';
+import { KRUSKAL_ALGORITHM } from './graphs/kruskal';
+import { PRIM_ALGORITHM } from './graphs/prim';
+import { TOPO_SORT_ALGORITHM } from './graphs/topological-sort';
 import { AVL_STRUCTURE } from './trees/avl';
 import { BINARY_HEAP_STRUCTURE } from './trees/binary-heap';
 import { BST_STRUCTURE } from './trees/bst';
@@ -79,6 +84,11 @@ const GRAPH_LIST: readonly GraphAlgorithmDefinition[] = [
   BFS_ALGORITHM,
   DFS_ALGORITHM,
   DIJKSTRA_ALGORITHM,
+  BELLMAN_FORD_ALGORITHM,
+  FLOYD_WARSHALL_ALGORITHM,
+  PRIM_ALGORITHM,
+  KRUSKAL_ALGORITHM,
+  TOPO_SORT_ALGORITHM,
 ];
 
 const GRAPH_REGISTRY = new Map<string, GraphAlgorithmDefinition>(

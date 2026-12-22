@@ -73,18 +73,30 @@ function makeRandomMultiGraph(seed: number, directed: boolean): GraphTopology {
 }
 
 describe('graph algorithms registry, anchors, and rewind', () => {
-  it('registers BFS, DFS, Dijkstra with unique source anchors and exact emitted lines', () => {
+  it('registers all 8 graph algorithms with unique source anchors and exact emitted lines', () => {
     const all = listGraphAlgorithms();
-    expect(all.map((a) => a.meta.id)).toEqual(['bfs', 'dfs', 'dijkstra']);
+    expect(all.map((a) => a.meta.id)).toEqual([
+      'bfs',
+      'dfs',
+      'dijkstra',
+      'bellman-ford',
+      'floyd-warshall',
+      'prim',
+      'kruskal',
+      'topological-sort',
+    ]);
 
     const preset = GRAPH_PRESETS[2]!.build(7); // includes parallel edge, self-loop, unreachable nodes
     for (const algo of all) {
       const parsed = parseSourceAnchors(algo.source);
       expect(Object.keys(parsed.anchors).length).toBeGreaterThan(0);
 
+      const graphForAlgo = algo.meta.requireUndirected
+        ? { ...preset.graph, directed: false }
+        : preset.graph;
       const { engine, events } = runToEnd(
         algo.meta.id,
-        preset.graph,
+        graphForAlgo,
         preset.startId,
         preset.targetId,
       );

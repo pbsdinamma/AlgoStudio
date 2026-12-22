@@ -210,7 +210,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
                   setQuery(event.target.value);
                   setActiveIndex(0);
                 }}
-                placeholder="Type a command or search planned modules..."
+                placeholder="Type a command or search algorithms..."
                 aria-label="Search commands"
                 className="min-w-0 flex-1 bg-transparent text-[13px] text-text placeholder:text-text-muted focus:outline-none"
               />
@@ -234,7 +234,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
                     {filteredActions.map((action, index) => {
                       const active = index === safeActiveIndex;
                       return (
-                        <li key={action.id} role="option" aria-selected={active}>
+                        <li key={action.id} role="option" aria-selected={active} data-status="ready">
                           <button
                             type="button"
                             onClick={action.run}

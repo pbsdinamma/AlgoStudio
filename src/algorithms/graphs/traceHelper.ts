@@ -12,6 +12,7 @@ import {
   type NodeData,
   type Op,
   type StructureFieldMap,
+  type TableData,
   type Value,
   type World,
   type WorldSnapshot,
@@ -22,20 +23,28 @@ export function buildGraphInitialWorld(
   graph: GraphTopology,
   frontiers: readonly FrontierData[],
   initialVars: Readonly<Record<string, Value>> = {},
+  options?: {
+    readonly extraNodes?: readonly NodeData[];
+    readonly tables?: readonly TableData[];
+    readonly initialInDegree?: Readonly<Record<Id, number>>;
+  },
 ): WorldSnapshot {
-  const nodes: NodeData[] = graph.nodes.map((n) => ({
-    id: n.id,
-    structure: 'graph',
-    fields: {
-      label: n.label,
-      dist: null,
-      pred: null,
-      inDegree: 0,
-      discovered: null,
-      finished: null,
-      component: null,
-    },
-  }));
+  const nodes: NodeData[] = [
+    ...graph.nodes.map((n): NodeData => ({
+      id: n.id,
+      structure: 'graph',
+      fields: {
+        label: n.label,
+        dist: null,
+        pred: null,
+        inDegree: options?.initialInDegree?.[n.id] ?? 0,
+        discovered: null,
+        finished: null,
+        component: null,
+      },
+    })),
+    ...(options?.extraNodes ?? []),
+  ];
 
   const edges = graph.edges.map((e) => ({
     id: e.id,
@@ -50,6 +59,7 @@ export function buildGraphInitialWorld(
       nodes,
       edges,
       frontiers,
+      tables: options?.tables,
       vars: initialVars,
     }),
   );
@@ -117,6 +127,66 @@ export class GraphOpRecorder {
       prev,
       next,
     } as Op);
+  }
+
+  patchUf<K extends keyof StructureFieldMap['uf'] & string>(
+    ops: Op[],
+    ufNodeId: Id,
+    key: K,
+    next: StructureFieldMap['uf'][K],
+  ): void {
+    const node = this.scratch.nodes.get(ufNodeId);
+    if (!node || node.structure !== 'uf') return;
+    const prev = node.fields[key];
+    if (Object.is(prev, next)) return;
+    ops.push({
+      t: 'node.patch',
+      structure: 'uf',
+      node: ufNodeId,
+      key,
+      prev,
+      next,
+    } as Op);
+  }
+
+  setCell(
+    ops: Op[],
+    tableId: Id,
+    r: number,
+    c: number,
+    next: Value,
+    deps: readonly (readonly [number, number])[] = [],
+  ): void {
+    const prev = this.scratch.tables.get(tableId)?.cells[r]?.[c] ?? null;
+    ops.push({ t: 'cell', table: tableId, r, c, prev, next, deps });
+  }
+
+  setCellMark(ops: Op[], tableId: Id, r: number, c: number, flag: MarkFlag, next: boolean): void {
+    const prev =
+      this.scratch.marks.get(markTargetKey({ kind: 'cell', table: tableId, r, c }))?.has(flag) ??
+      false;
+    if (prev === next) return;
+    ops.push({ t: 'mark', target: { kind: 'cell', table: tableId, r, c }, flag, prev, next });
+  }
+
+  clearTableTransientMarks(ops: Op[], tableId: Id, keep: readonly MarkFlag[] = ['path', 'cycle']): void {
+    const prefix = `c:${tableId}:`;
+    for (const [key, flagSet] of this.scratch.marks) {
+      if (!key.startsWith(prefix)) continue;
+      const parts = key.slice(prefix.length).split(':');
+      const r = Number(parts[0]);
+      const c = Number(parts[1]);
+      for (const flag of flagSet) {
+        if (keep.includes(flag)) continue;
+        ops.push({
+          t: 'mark',
+          target: { kind: 'cell', table: tableId, r, c },
+          flag,
+          prev: true,
+          next: false,
+        });
+      }
+    }
   }
 
   frontierInsert(ops: Op[], frontierId: Id, index: number, item: Item): void {
