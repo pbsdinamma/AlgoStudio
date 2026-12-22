@@ -3,6 +3,7 @@ import type { LinearStructureDefinition } from './linear/types';
 import type { GraphAlgorithmDefinition } from './graphs/types';
 import type { TreeStructureDefinition } from './trees/types';
 import type { HashStructureDefinition } from './hashing/types';
+import type { DpAlgorithmDefinition } from './dp/types';
 import { BUBBLE_SORT } from './sorting/bubble';
 import { COUNTING_SORT } from './sorting/counting';
 import { HEAP_SORT } from './sorting/heap';
@@ -25,6 +26,11 @@ import { BST_STRUCTURE } from './trees/bst';
 import { TRIE_STRUCTURE } from './trees/trie';
 import { LINEAR_PROBING_STRUCTURE } from './hashing/linear-probing';
 import { SEPARATE_CHAINING_STRUCTURE } from './hashing/separate-chaining';
+import { COIN_CHANGE_ALGORITHM } from './dp/coin-change';
+import { KNAPSACK_ALGORITHM } from './dp/knapsack-01';
+import { LCS_ALGORITHM } from './dp/lcs';
+import { LIS_ALGORITHM } from './dp/lis';
+import { MATRIX_CHAIN_ALGORITHM } from './dp/matrix-chain';
 
 const SORTING_LIST: readonly SortingAlgorithmDefinition[] = [
   BUBBLE_SORT,
@@ -121,4 +127,24 @@ export function getHashStructure(id: string): HashStructureDefinition | undefine
 
 export function listHashStructures(): readonly HashStructureDefinition[] {
   return HASH_LIST;
+}
+
+const DP_LIST: readonly DpAlgorithmDefinition[] = [
+  KNAPSACK_ALGORITHM,
+  LCS_ALGORITHM,
+  LIS_ALGORITHM,
+  COIN_CHANGE_ALGORITHM,
+  MATRIX_CHAIN_ALGORITHM,
+];
+
+const DP_REGISTRY = new Map<string, DpAlgorithmDefinition>(
+  DP_LIST.map((def) => [def.meta.id, def]),
+);
+
+export function getDpAlgorithm(id: string): DpAlgorithmDefinition | undefined {
+  return DP_REGISTRY.get(id);
+}
+
+export function listDpAlgorithms(): readonly DpAlgorithmDefinition[] {
+  return DP_LIST;
 }

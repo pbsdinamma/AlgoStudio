@@ -1,4 +1,4 @@
-import { getGraphAlgorithm, getSortingAlgorithm } from '@/algorithms/registry';
+import { getDpAlgorithm, getGraphAlgorithm, getSortingAlgorithm } from '@/algorithms/registry';
 import { MAX_TRACE_EVENTS, createSeededRng, type ExecEvent } from '@/core';
 import type { TraceWorkerRequest, TraceWorkerResponse } from './traceProtocol';
 
@@ -26,7 +26,18 @@ self.onmessage = (event: MessageEvent<TraceWorkerRequest>) => {
 
   try {
     let gen: Generator<ExecEvent, void, void>;
-    if (req.type === 'start-graph') {
+    if (req.type === 'start-dp') {
+      const dpAlgo = getDpAlgorithm(req.algorithmId);
+      if (!dpAlgo) {
+        post({
+          type: 'error',
+          runId,
+          message: `Unknown DP algorithm: ${req.algorithmId}`,
+        });
+        return;
+      }
+      gen = dpAlgo.run(req.dpInput);
+    } else if (req.type === 'start-graph') {
       const graphAlgo = getGraphAlgorithm(req.algorithmId);
       if (!graphAlgo) {
         post({

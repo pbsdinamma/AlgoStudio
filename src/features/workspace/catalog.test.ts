@@ -28,7 +28,7 @@ describe('catalog manifest', () => {
     expect(getModulesByCategory('dp')).toHaveLength(5);
 
     const counts = getCatalogCounts();
-    expect(counts).toEqual({ total: 32, ready: 22, planned: 10 });
+    expect(counts).toEqual({ total: 32, ready: 27, planned: 5 });
   });
 
   it('keeps unbuilt planned modules without live hrefs', () => {

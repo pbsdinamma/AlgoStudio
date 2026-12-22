@@ -1,3 +1,4 @@
+import type { DpInput } from '@/algorithms/dp/types';
 import type { GraphRunInput } from '@/algorithms/graphs/types';
 import type { SortingRunOptions } from '@/algorithms/sorting/types';
 import type { ExecEvent } from '@/core';
@@ -18,6 +19,14 @@ export type TraceWorkerRequest =
       readonly runId: number;
       readonly algorithmId: string;
       readonly graphInput: GraphRunInput;
+      readonly chunkSize?: number;
+      readonly maxEvents?: number;
+    }
+  | {
+      readonly type: 'start-dp';
+      readonly runId: number;
+      readonly algorithmId: string;
+      readonly dpInput: DpInput;
       readonly chunkSize?: number;
       readonly maxEvents?: number;
     }

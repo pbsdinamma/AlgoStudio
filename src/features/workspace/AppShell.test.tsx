@@ -31,9 +31,9 @@ describe('AppShell and DashboardCatalog', () => {
     expect(container.querySelectorAll('a[href="#"]').length).toBe(0);
 
     const catalog = screen.getByRole('region', { name: 'Algorithm catalog' });
-    expect(within(catalog).getAllByText('Planned')).toHaveLength(10);
-    expect(within(catalog).getAllByText('Ready')).toHaveLength(22);
-    expect(within(catalog).queryAllByRole('link')).toHaveLength(22);
+    expect(within(catalog).getAllByText('Planned')).toHaveLength(5);
+    expect(within(catalog).getAllByText('Ready')).toHaveLength(27);
+    expect(within(catalog).queryAllByRole('link')).toHaveLength(27);
     expect(within(catalog).getByRole('link', { name: /Bubble Sort/i })).toHaveAttribute(
       'href',
       '/sorting/bubble',
