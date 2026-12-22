@@ -1,6 +1,7 @@
 import type { SortingAlgorithmDefinition } from './sorting/types';
 import type { LinearStructureDefinition } from './linear/types';
 import type { GraphAlgorithmDefinition } from './graphs/types';
+import type { TreeStructureDefinition } from './trees/types';
 import { BUBBLE_SORT } from './sorting/bubble';
 import { COUNTING_SORT } from './sorting/counting';
 import { HEAP_SORT } from './sorting/heap';
@@ -17,6 +18,10 @@ import { STACK_STRUCTURE } from './linear/stack';
 import { BFS_ALGORITHM } from './graphs/bfs';
 import { DFS_ALGORITHM } from './graphs/dfs';
 import { DIJKSTRA_ALGORITHM } from './graphs/dijkstra';
+import { AVL_STRUCTURE } from './trees/avl';
+import { BINARY_HEAP_STRUCTURE } from './trees/binary-heap';
+import { BST_STRUCTURE } from './trees/bst';
+import { TRIE_STRUCTURE } from './trees/trie';
 
 const SORTING_LIST: readonly SortingAlgorithmDefinition[] = [
   BUBBLE_SORT,
@@ -77,4 +82,23 @@ export function getGraphAlgorithm(id: string): GraphAlgorithmDefinition | undefi
 
 export function listGraphAlgorithms(): readonly GraphAlgorithmDefinition[] {
   return GRAPH_LIST;
+}
+
+const TREE_LIST: readonly TreeStructureDefinition[] = [
+  BST_STRUCTURE,
+  AVL_STRUCTURE,
+  BINARY_HEAP_STRUCTURE,
+  TRIE_STRUCTURE,
+];
+
+const TREE_REGISTRY = new Map<string, TreeStructureDefinition>(
+  TREE_LIST.map((def) => [def.meta.id, def]),
+);
+
+export function getTreeStructure(id: string): TreeStructureDefinition | undefined {
+  return TREE_REGISTRY.get(id);
+}
+
+export function listTreeStructures(): readonly TreeStructureDefinition[] {
+  return TREE_LIST;
 }

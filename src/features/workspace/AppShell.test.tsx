@@ -31,9 +31,9 @@ describe('AppShell and DashboardCatalog', () => {
     expect(container.querySelectorAll('a[href="#"]').length).toBe(0);
 
     const catalog = screen.getByRole('region', { name: 'Algorithm catalog' });
-    expect(within(catalog).getAllByText('Planned')).toHaveLength(16);
-    expect(within(catalog).getAllByText('Ready')).toHaveLength(16);
-    expect(within(catalog).queryAllByRole('link')).toHaveLength(16);
+    expect(within(catalog).getAllByText('Planned')).toHaveLength(12);
+    expect(within(catalog).getAllByText('Ready')).toHaveLength(20);
+    expect(within(catalog).queryAllByRole('link')).toHaveLength(20);
     expect(within(catalog).getByRole('link', { name: /Bubble Sort/i })).toHaveAttribute(
       'href',
       '/sorting/bubble',
@@ -53,6 +53,10 @@ describe('AppShell and DashboardCatalog', () => {
     expect(within(catalog).getByRole('link', { name: /Dijkstra/i })).toHaveAttribute(
       'href',
       '/graphs/dijkstra',
+    );
+    expect(within(catalog).getByRole('link', { name: /AVL Tree/i })).toHaveAttribute(
+      'href',
+      '/trees/avl',
     );
     expect(within(catalog).queryAllByRole('button')).toHaveLength(0);
     expect(within(catalog).getByText('Bellman-Ford')).toBeInTheDocument();

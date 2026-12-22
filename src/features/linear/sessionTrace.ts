@@ -9,6 +9,7 @@ import {
   resetCheckpointsToBase,
   snapshotWorld,
   type EngineController,
+  type ExecEvent,
   type MarkFlag,
   type TraceSegment,
   type World,
@@ -298,17 +299,15 @@ export interface AppendOperationOptions {
 }
 
 /**
- * Appends a single interactive operation as a new segment on the persistent
- * session trace, returning the shifted segment bounds and any compacted event count.
+ * Appends any pre-recorded event segment onto a persistent session trace,
+ * reusing exact segment bookkeeping and auto-compaction.
  */
-export function appendOperationSegment(
+export function appendCustomSegment(
   engine: EngineController,
-  def: LinearStructureDefinition,
-  op: LinearOperation,
+  label: string,
+  events: readonly ExecEvent[],
   options?: AppendOperationOptions,
 ): AppendSegmentResult | null {
-  const endWorld = computeWorldAtEnd(engine);
-  const events = def.runOperation(endWorld, op);
   if (events.length === 0) {
     return null;
   }
@@ -316,7 +315,6 @@ export function appendOperationSegment(
   const start = engine.trace.events.length;
   const end = start + events.length;
   const segmentId = nextSegmentId();
-  const label = formatLinearOpLabel(op);
 
   engine.trace.segments.push({ id: segmentId, label, start, end });
   engine.appendChunk(events);
@@ -338,6 +336,21 @@ export function appendOperationSegment(
     };
 
   return { segment: shifted, compactedEvents };
+}
+
+/**
+ * Appends a single interactive operation as a new segment on the persistent
+ * session trace, returning the shifted segment bounds and any compacted event count.
+ */
+export function appendOperationSegment(
+  engine: EngineController,
+  def: LinearStructureDefinition,
+  op: LinearOperation,
+  options?: AppendOperationOptions,
+): AppendSegmentResult | null {
+  const endWorld = computeWorldAtEnd(engine);
+  const events = def.runOperation(endWorld, op);
+  return appendCustomSegment(engine, formatLinearOpLabel(op), events, options);
 }
 
 /**
