@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Activity, LayoutGrid, Menu, PanelRight, X } from 'lucide-react';
+import { Activity, Columns2, LayoutGrid, Menu, PanelRight, X } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -96,7 +96,7 @@ export function AppShell({
       </div>
 
       <nav aria-label="Modules" className="min-h-0 flex-1 overflow-y-auto py-2">
-        <div className="px-2 pb-1">
+        <div className="space-y-0.5 px-2 pb-1">
           <Link
             href="/"
             onClick={() => setSidebarOpen(false)}
@@ -114,6 +114,24 @@ export function AppShell({
             <span className="font-mono text-[11px] tabular-nums text-text-muted">
               {counts.total}
             </span>
+          </Link>
+          <Link
+            href="/compare"
+            onClick={() => setSidebarOpen(false)}
+            aria-current={
+              pathname.replace(/\/$/, '') === '/compare' ? 'page' : undefined
+            }
+            className={`flex items-center justify-between rounded-[4px] px-2.5 py-1.5 text-[12px] font-medium transition-colors duration-100 ${
+              pathname.replace(/\/$/, '') === '/compare'
+                ? 'border-l-2 border-primary bg-surface-elevated text-text'
+                : 'text-text-muted hover:bg-surface-elevated hover:text-text'
+            }`}
+          >
+            <span className="flex items-center gap-2">
+              <Columns2 className="h-3.5 w-3.5 stroke-[1.5]" aria-hidden="true" />
+              <span>Compare</span>
+            </span>
+            <span className="font-mono text-[10px] uppercase text-text-muted">2–4</span>
           </Link>
         </div>
 

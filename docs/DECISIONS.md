@@ -80,3 +80,10 @@ Log of approved decisions, overrides, and engineering tradeoffs made during impl
   - Merge Sort `n = 2,000` Canvas playback at `2,000 steps/s`: **`89.2 fps`** (`179` frames / `2,005.8 ms`, avg `11.21 ms`, p95 `12.2 ms`, max `30.3 ms`).
   - Bubble Sort reversed `n = 400` (`159,766` events): seek min `0.7 ms`, median **`0.9 ms`**, max **`7.9 ms`**.
   - Quick Sort `last`-pivot reversed `n = 2,000` (`200,000` events, `TRUNCATED`): seek min `0.9 ms`, median **`3.3 ms`**, max **`4.5 ms`**.
+
+## 2026-12-22 — Phase 4 (Compare Mode & Device-Specific Benchmarking)
+- **Zero `src/core/` edits:** Shared operation-clock logic (`resolveComparePosition`, `computeStrictestLimits`, `computeFinishRanks`) lives in `src/features/compare/compareClock.ts`; benchmark stats/checksum helpers live in `src/workers/benchmarkStats.ts` (respecting ESLint layer boundaries so `src/workers/` never imports from `src/features/`).
+- **2nd-tick swap completion:** `resolveComparePosition` uses upper-bound minus 1 on `trace.tickPrefix` so a 2-tick `arr.swap` stays unapplied with `swapInProgress = true` (`SWAP 1/2` badge) at its 1st tick and completes strictly on its 2nd tick.
+- **Input isolation:** Shared input is `Object.freeze`d; each panel and worker receives a cloned copy (`frozenInput.slice()`).
+- **Benchmarking worker:** Pre-allocates all cloned batch inputs strictly outside `performance.now()`, runs warm-up passes first, calibrates `batchSize` until each batch exceeds `12 ms` (beating coarsened browser timers), runs `9` batches, consumes a deterministic output checksum so V8 cannot dead-code-eliminate the sort, labels results `Specific to this device`, supports cancellation, and blocks execution while Compare playback is running.
+- **4-panel browser FPS benchmark (Chromium `161.0.8219.4`, i5-11400H, `1440×900`, `n = 32` Bubble/Selection/Merge/Quick playing at ~`299 t/s`):** **`69.6 fps`** (`137` frames in `1,969.4 ms`, avg `14.38 ms`, p95 `18.3 ms`, max `24.3 ms`).

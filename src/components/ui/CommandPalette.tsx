@@ -55,6 +55,17 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
           onClose();
         },
       },
+      {
+        id: 'nav-compare',
+        label: 'Compare Sorting Algorithms',
+        group: 'Navigation',
+        keywords: 'compare side by side benchmark sorting clock',
+        icon: 'catalog',
+        run: () => {
+          router.push('/compare');
+          onClose();
+        },
+      },
       ...readyModules.map<PaletteAction>((mod) => ({
         id: `nav-${mod.id}`,
         label: mod.name,
