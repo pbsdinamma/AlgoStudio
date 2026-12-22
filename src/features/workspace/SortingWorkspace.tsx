@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { GitFork } from 'lucide-react';
 import { getSortingAlgorithm } from '@/algorithms/registry';
 import { generateSortingInput } from '@/algorithms/sorting/generators';
@@ -54,12 +54,32 @@ function nextSeed(prevSeed: number): number {
   return (Math.imul(prevSeed + 1, 1664525) + 1013904223) >>> 0;
 }
 
+function subscribeHash(onChange: () => void): () => void {
+  window.addEventListener('hashchange', onChange);
+  return () => window.removeEventListener('hashchange', onChange);
+}
+
+function getHashSnapshot(): string {
+  return window.location.hash;
+}
+
+function getServerHashSnapshot(): string {
+  return '';
+}
+
 export function SortingWorkspace({ algorithmId }: SortingWorkspaceProps) {
   const algo = getSortingAlgorithm(algorithmId);
+  const rawHash = useSyncExternalStore(
+    subscribeHash,
+    getHashSnapshot,
+    getServerHashSnapshot,
+  );
+  const [overrideInput, setOverrideInput] = useState<SortingInputValues | null>(null);
 
-  const [inputValues, setInputValues] = useState<SortingInputValues>(() => {
-    if (typeof window !== 'undefined') {
-      const shared = decodeShareHash(window.location.hash);
+  const inputValues = useMemo<SortingInputValues>(() => {
+    if (overrideInput) return overrideInput;
+    if (rawHash) {
+      const shared = decodeShareHash(rawHash);
       if (shared && shared.algo === algorithmId) {
         const cap = algo?.meta.maxElementsUi ?? 400;
         const pivotStrategy = shared.pivotStrategy ?? 'random';
@@ -84,7 +104,7 @@ export function SortingWorkspace({ algorithmId }: SortingWorkspaceProps) {
       }
     }
     return DEFAULT_INPUT;
-  });
+  }, [overrideInput, rawHash, algorithmId, algo]);
 
   const [showTreeView, setShowTreeView] = useState(true);
 
@@ -200,9 +220,13 @@ export function SortingWorkspace({ algorithmId }: SortingWorkspaceProps) {
   }, [algo, engine, inputValues]);
 
   useEffect(() => {
+    player.attach();
     return () => {
+      runIdRef.current += 1;
       player.dispose();
       if (workerRef.current) {
+        workerRef.current.onmessage = null;
+        workerRef.current.onerror = null;
         workerRef.current.terminate();
         workerRef.current = null;
       }
@@ -240,18 +264,21 @@ export function SortingWorkspace({ algorithmId }: SortingWorkspaceProps) {
   }, [player]);
 
   const handleApply = useCallback((next: SortingInputValues) => {
-    setInputValues(next);
+    setOverrideInput(next);
   }, []);
 
   const handleRandomize = useCallback(() => {
-    setInputValues((prev) => ({
-      preset: prev.preset === 'custom' ? 'random' : prev.preset,
-      size: prev.preset === 'custom' ? 24 : prev.size,
-      seed: nextSeed(prev.seed),
-      customValues: [],
-      pivotStrategy: prev.pivotStrategy,
-    }));
-  }, []);
+    setOverrideInput((prev) => {
+      const base = prev ?? inputValues;
+      return {
+        preset: base.preset === 'custom' ? 'random' : base.preset,
+        size: base.preset === 'custom' ? 24 : base.size,
+        seed: nextSeed(base.seed),
+        customValues: [],
+        pivotStrategy: base.pivotStrategy,
+      };
+    });
+  }, [inputValues]);
 
   if (!algo) {
     return (

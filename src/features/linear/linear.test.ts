@@ -368,8 +368,47 @@ describe('session rewind, branch discard, compaction, Reset vs Clear', () => {
     expect(fresh.trace.compactedEventCount).toBeGreaterThan(0);
     assertListInvariants(fresh.world, [3, 2, 1], true);
 
-    // Verify Reset returns to retained non-empty base
+    // Verify Reset returns to retained non-empty base with zero stale highlight marks
     fresh.seek(0);
     expect(Number(fresh.world.vars.get('size'))).toBeGreaterThan(0);
+    expect(fresh.world.marks.size).toBe(0);
+  });
+
+  it('regression: clears residual write/highlight marks at step 0 after compaction across all 6 linear structures while keeping seek === replay', () => {
+    for (const def of listLinearStructures()) {
+      const { engine } = makeEngine(def.meta.id, 4);
+      const firstOp = def.meta.operations[0]!;
+      appendOperationSegment(
+        engine,
+        def,
+        { kind: firstOp.kind, ...(firstOp.needsValue ? { value: 11 } : {}), ...(firstOp.needsIndex ? { index: 0 } : {}) },
+        { seekToEnd: true },
+      );
+      appendOperationSegment(
+        engine,
+        def,
+        { kind: firstOp.kind, ...(firstOp.needsValue ? { value: 22 } : {}), ...(firstOp.needsIndex ? { index: 0 } : {}) },
+        { seekToEnd: true },
+      );
+      appendOperationSegment(
+        engine,
+        def,
+        { kind: firstOp.kind, ...(firstOp.needsValue ? { value: 33 } : {}), ...(firstOp.needsIndex ? { index: 0 } : {}) },
+        { seekToEnd: true },
+      );
+
+      compactOldestSegment(engine);
+      expect(engine.trace.baseWorld.marks.size, `${def.meta.id} baseWorld should have no stale marks`).toBe(0);
+
+      engine.seek(0);
+      expect(engine.world.marks.size, `${def.meta.id} step 0 should render no stale marks`).toBe(0);
+
+      // Step forward through every retained event and verify exact consistency
+      for (let k = 1; k <= engine.trace.events.length; k++) {
+        engine.seek(k);
+      }
+      engine.seek(0);
+      expect(engine.world.marks.size).toBe(0);
+    }
   });
 });

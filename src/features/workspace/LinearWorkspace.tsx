@@ -95,6 +95,7 @@ export function LinearWorkspace({ structureId }: LinearWorkspaceProps) {
   );
 
   useEffect(() => {
+    player.attach();
     return () => {
       player.dispose();
     };

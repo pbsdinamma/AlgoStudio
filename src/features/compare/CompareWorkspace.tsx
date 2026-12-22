@@ -279,15 +279,21 @@ export function CompareWorkspace() {
     }
   }, [selectedAlgos, selectedIds, enginePool, frozenInput, inputState.seed, inputState.pivotStrategy]);
 
-  // Terminate all workers on unmount.
+  // Terminate all workers and invalidate in-flight callbacks on unmount.
   useEffect(() => {
     const workers = traceWorkersRef.current;
     return () => {
+      runIdRef.current += 1;
+      benchRunIdRef.current += 1;
       for (const worker of workers.values()) {
+        worker.onmessage = null;
+        worker.onerror = null;
         worker.terminate();
       }
       workers.clear();
       if (benchWorkerRef.current) {
+        benchWorkerRef.current.onmessage = null;
+        benchWorkerRef.current.onerror = null;
         benchWorkerRef.current.terminate();
         benchWorkerRef.current = null;
       }

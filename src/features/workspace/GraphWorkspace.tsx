@@ -227,9 +227,13 @@ export function GraphWorkspace({ algorithmId }: GraphWorkspaceProps) {
   }, [algo, initialPreset.graph, initialPreset.startId, initialPreset.targetId, startRun]);
 
   useEffect(() => {
+    player.attach();
     return () => {
+      runIdRef.current += 1;
       player.dispose();
       if (workerRef.current) {
+        workerRef.current.onmessage = null;
+        workerRef.current.onerror = null;
         workerRef.current.terminate();
         workerRef.current = null;
       }

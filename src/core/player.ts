@@ -35,7 +35,7 @@ export class PlayerController {
   private readonly engine: EngineController;
   private readonly scheduler: FrameScheduler;
   private readonly listeners = new Set<Listener>();
-  private readonly unsubscribeEngine: () => void;
+  private unsubscribeEngine: (() => void) | null = null;
 
   private status: PlayerStatus = 'idle';
   private speed: number;
@@ -49,7 +49,15 @@ export class PlayerController {
     this.scheduler = scheduler;
     this.speed = clampSpeed(initialSpeed);
     this.cachedSnapshot = this.buildSnapshot();
+    this.attach();
+  }
 
+  /**
+   * Idempotently connects the player to engine updates (safe across React StrictMode
+   * dev mount -> cleanup -> remount cycles after `dispose()`).
+   */
+  attach(): void {
+    if (this.unsubscribeEngine) return;
     this.unsubscribeEngine = this.engine.subscribe(() => {
       const snap = this.engine.getSnapshot();
       // If a brand-new trace started, reset player status back to idle.
@@ -307,7 +315,10 @@ export class PlayerController {
 
   dispose(): void {
     this.stopLoop();
-    this.unsubscribeEngine();
+    if (this.unsubscribeEngine) {
+      this.unsubscribeEngine();
+      this.unsubscribeEngine = null;
+    }
     this.listeners.clear();
   }
 }

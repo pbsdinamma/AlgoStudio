@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { Check, Share2, Shuffle } from 'lucide-react';
 import type { PivotStrategy, SortingPreset } from '@/algorithms/sorting/types';
@@ -120,6 +120,26 @@ export function SortingInputBar({
   const [pivotStrategy, setPivotStrategy] = useState<PivotStrategy>(current.pivotStrategy);
   const [error, setError] = useState<string | null>(null);
   const [shareNote, setShareNote] = useState<'idle' | 'copied' | 'too-large'>('idle');
+  const shareTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (shareTimerRef.current !== null) {
+        window.clearTimeout(shareTimerRef.current);
+        shareTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const scheduleShareReset = (ms: number): void => {
+    if (shareTimerRef.current !== null) {
+      window.clearTimeout(shareTimerRef.current);
+    }
+    shareTimerRef.current = window.setTimeout(() => {
+      shareTimerRef.current = null;
+      setShareNote('idle');
+    }, ms);
+  };
 
   const handleApply = (event: React.FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -176,7 +196,7 @@ export function SortingInputBar({
     });
     if (encoded.tooLarge || !encoded.hash) {
       setShareNote('too-large');
-      window.setTimeout(() => setShareNote('idle'), 3000);
+      scheduleShareReset(3000);
       return;
     }
     const url = `${window.location.origin}${window.location.pathname}${encoded.hash}`;
@@ -187,7 +207,7 @@ export function SortingInputBar({
       // Clipboard may be unavailable outside HTTPS/user focus.
     }
     setShareNote('copied');
-    window.setTimeout(() => setShareNote('idle'), 2000);
+    scheduleShareReset(2000);
   };
 
   return (

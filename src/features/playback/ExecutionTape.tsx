@@ -95,6 +95,47 @@ export function ExecutionTape({ engine, player }: ExecutionTapeProps) {
 
     const bucketWidth = 2;
     const bucketCount = Math.max(1, Math.floor(width / bucketWidth));
+
+    const styleForKind = (dominant: TapeEventKind): { barHeight: number; color: string } => {
+      switch (dominant) {
+        case TapeEventKind.Swap:
+          return { barHeight: 24, color: colors.swap };
+        case TapeEventKind.Write:
+          return { barHeight: 20, color: colors.write };
+        case TapeEventKind.Compare:
+          return { barHeight: 14, color: colors.compare };
+        case TapeEventKind.Done:
+          return { barHeight: 22, color: colors.done };
+        case TapeEventKind.Visited:
+          return { barHeight: 16, color: colors.visited };
+        default:
+          return { barHeight: 7, color: colors.other };
+      }
+    };
+
+    // Baseline rail makes sparse/single-event traces visually legible without stretching.
+    ctx.fillStyle = colors.future;
+    ctx.fillRect(0, height - 2, width, 2);
+
+    // Sparse traces (fewer events than tape buckets): draw exactly 1 discrete tick per event.
+    if (total < bucketCount) {
+      const slotW = width / total;
+      const tickW = total === 1 ? 10 : Math.max(2, Math.min(10, slotW - 2));
+      for (let i = 0; i < total; i++) {
+        const k = (kinds[i] ?? TapeEventKind.Other) as TapeEventKind;
+        const { barHeight, color } = styleForKind(k);
+        const x =
+          total === 1
+            ? Math.round((width - tickW) / 2)
+            : i * slotW + (slotW - tickW) / 2;
+        ctx.globalAlpha = i < cursor || (total === 1 && cursor >= 1) ? 1 : 0.35;
+        ctx.fillStyle = color;
+        ctx.fillRect(x, height - barHeight, tickW, barHeight);
+      }
+      ctx.globalAlpha = 1;
+      return;
+    }
+
     const playedBucket = Math.floor((cursor / total) * bucketCount);
 
     for (let b = 0; b < bucketCount; b++) {
@@ -130,34 +171,7 @@ export function ExecutionTape({ engine, player }: ExecutionTapeProps) {
       else if (visitedHit) dominant = TapeEventKind.Visited;
 
       // Encode event type via both color and tick height for non-color readability.
-      let barHeight = 8;
-      let color = colors.other;
-      switch (dominant) {
-        case TapeEventKind.Swap:
-          barHeight = 24;
-          color = colors.swap;
-          break;
-        case TapeEventKind.Write:
-          barHeight = 20;
-          color = colors.write;
-          break;
-        case TapeEventKind.Compare:
-          barHeight = 14;
-          color = colors.compare;
-          break;
-        case TapeEventKind.Done:
-          barHeight = 22;
-          color = colors.done;
-          break;
-        case TapeEventKind.Visited:
-          barHeight = 16;
-          color = colors.visited;
-          break;
-        default:
-          barHeight = 7;
-          color = colors.other;
-          break;
-      }
+      const { barHeight, color } = styleForKind(dominant);
 
       ctx.globalAlpha = b <= playedBucket ? 1 : 0.32;
       ctx.fillStyle = color;
