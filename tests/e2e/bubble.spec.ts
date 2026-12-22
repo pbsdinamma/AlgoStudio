@@ -76,8 +76,8 @@ test.describe('Phase 2 Bubble Sort workspace', () => {
     await page.goto('/sorting/bubble/');
     await expect(page.getByTestId('recording-status')).toHaveText('TRACE READY', { timeout: 10_000 });
 
-    // Reject size > 100 in Phase 2 UI.
-    await page.getByTestId('input-size').fill('150');
+    // Reject size > 400 (Phase 3 quadratic cap).
+    await page.getByTestId('input-size').fill('450');
     await page.getByTestId('btn-apply-input').click();
     await expect(page.getByTestId('input-error')).toBeVisible();
 

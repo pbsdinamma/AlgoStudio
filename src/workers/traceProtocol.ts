@@ -1,3 +1,4 @@
+import type { SortingRunOptions } from '@/algorithms/sorting/types';
 import type { ExecEvent } from '@/core';
 
 export type TraceWorkerRequest =
@@ -7,6 +8,7 @@ export type TraceWorkerRequest =
       readonly algorithmId: string;
       readonly input: readonly number[];
       readonly seed: number;
+      readonly options?: SortingRunOptions;
       readonly chunkSize?: number;
       readonly maxEvents?: number;
     }

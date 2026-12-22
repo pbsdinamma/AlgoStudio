@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { z } from 'zod';
 import { Check, Share2, Shuffle } from 'lucide-react';
-import type { SortingPreset } from '@/algorithms/sorting/types';
+import type { PivotStrategy, SortingPreset } from '@/algorithms/sorting/types';
 import { Button } from '@/components/ui/Button';
 import { encodeShareHash } from './shareUrl';
 
@@ -12,11 +12,15 @@ export interface SortingInputValues {
   size: number;
   seed: number;
   customValues: number[];
+  pivotStrategy: PivotStrategy;
 }
 
 export interface SortingInputBarProps {
   algorithmId: string;
   maxElementsUi: number;
+  requireIntegers?: boolean;
+  maxRange?: number;
+  hasPivotSelect?: boolean;
   current: SortingInputValues;
   onApply: (next: SortingInputValues) => void;
   onRandomize: () => void;
@@ -25,6 +29,7 @@ export interface SortingInputBarProps {
 export function parseCustomArray(
   raw: string,
   maxElements: number,
+  options?: { requireIntegers?: boolean; maxRange?: number },
 ): { ok: true; values: number[] } | { ok: false; error: string } {
   const trimmed = raw.trim();
   if (trimmed === '') {
@@ -34,10 +39,13 @@ export function parseCustomArray(
   if (parts.length > maxElements) {
     return {
       ok: false,
-      error: `Too many elements (${parts.length}). Phase 2 UI supports up to ${maxElements} bars.`,
+      error: `Too many elements (${parts.length}). This algorithm supports up to ${maxElements.toLocaleString()} elements.`,
     };
   }
   const values: number[] = [];
+  let minVal = Number.POSITIVE_INFINITY;
+  let maxVal = Number.NEGATIVE_INFINITY;
+
   for (let i = 0; i < parts.length; i++) {
     const token = parts[i];
     if (!token) continue;
@@ -48,14 +56,30 @@ export function parseCustomArray(
         error: `Invalid number "${token}" at position ${i}. Use comma- or space-separated numbers.`,
       };
     }
+    if (options?.requireIntegers && !Number.isInteger(num)) {
+      return {
+        ok: false,
+        error: `Counting Sort requires integers; "${token}" at position ${i} is not an integer.`,
+      };
+    }
     if (Math.abs(num) > 10_000) {
       return {
         ok: false,
         error: `Value ${num} is out of range. Enter values between -10,000 and 10,000.`,
       };
     }
+    if (num < minVal) minVal = num;
+    if (num > maxVal) maxVal = num;
     values.push(num);
   }
+
+  if (options?.maxRange !== undefined && values.length > 0 && maxVal - minVal > options.maxRange) {
+    return {
+      ok: false,
+      error: `Value range (${maxVal - minVal}) exceeds the maximum allowed range of ${options.maxRange.toLocaleString()}.`,
+    };
+  }
+
   return { ok: true, values };
 }
 
@@ -69,7 +93,7 @@ export function validateSizeInput(
     .regex(/^\d+$/, 'Size must be a whole number.')
     .transform((v) => Number(v))
     .refine((n) => n >= 0 && n <= maxElements, {
-      message: `Size must be between 0 and ${maxElements} (Phase 2 DOM/SVG bar cap).`,
+      message: `Size must be between 0 and ${maxElements.toLocaleString()}.`,
     });
 
   const result = schema.safeParse(rawSize);
@@ -82,6 +106,9 @@ export function validateSizeInput(
 export function SortingInputBar({
   algorithmId,
   maxElementsUi,
+  requireIntegers = false,
+  maxRange,
+  hasPivotSelect = false,
   current,
   onApply,
   onRandomize,
@@ -90,6 +117,7 @@ export function SortingInputBar({
   const [sizeText, setSizeText] = useState(String(current.size));
   const [seedText, setSeedText] = useState(String(current.seed));
   const [customText, setCustomText] = useState(current.customValues.join(', '));
+  const [pivotStrategy, setPivotStrategy] = useState<PivotStrategy>(current.pivotStrategy);
   const [error, setError] = useState<string | null>(null);
   const [shareNote, setShareNote] = useState<'idle' | 'copied' | 'too-large'>('idle');
 
@@ -104,7 +132,10 @@ export function SortingInputBar({
     }
 
     if (preset === 'custom') {
-      const parsed = parseCustomArray(customText, maxElementsUi);
+      const parsed = parseCustomArray(customText, maxElementsUi, {
+        requireIntegers,
+        maxRange,
+      });
       if (!parsed.ok) {
         setError(parsed.error);
         return;
@@ -114,6 +145,7 @@ export function SortingInputBar({
         size: parsed.values.length,
         seed: parsedSeed,
         customValues: parsed.values,
+        pivotStrategy,
       });
       return;
     }
@@ -129,6 +161,7 @@ export function SortingInputBar({
       size: parsedSize.size,
       seed: parsedSeed,
       customValues: [],
+      pivotStrategy,
     });
   };
 
@@ -138,6 +171,7 @@ export function SortingInputBar({
       preset: current.preset,
       size: current.size,
       seed: current.seed,
+      pivotStrategy: hasPivotSelect ? current.pivotStrategy : undefined,
       custom: current.customValues,
     });
     if (encoded.tooLarge || !encoded.hash) {
@@ -150,7 +184,7 @@ export function SortingInputBar({
     try {
       await navigator.clipboard.writeText(url);
     } catch {
-      // Clipboard may be unavailable outside HTTPS/user focus; hash is still updated in address bar.
+      // Clipboard may be unavailable outside HTTPS/user focus.
     }
     setShareNote('copied');
     window.setTimeout(() => setShareNote('idle'), 2000);
@@ -185,6 +219,27 @@ export function SortingInputBar({
           </select>
         </label>
 
+        {hasPivotSelect && (
+          <label className="flex items-center gap-1.5 text-[12px] text-text-muted">
+            <span className="font-mono text-[11px]">pivot=</span>
+            <select
+              value={pivotStrategy}
+              onChange={(event) => {
+                const nextPivot = event.target.value as PivotStrategy;
+                setPivotStrategy(nextPivot);
+                setError(null);
+              }}
+              aria-label="Quick Sort pivot strategy"
+              data-testid="input-pivot"
+              className="h-7 rounded-[6px] border border-border bg-bg px-2 text-[12px] text-text focus:border-border-strong focus:outline-none"
+            >
+              <option value="random">Random</option>
+              <option value="last">Last element</option>
+              <option value="median-of-three">Median of three</option>
+            </select>
+          </label>
+        )}
+
         {preset !== 'custom' ? (
           <>
             <label className="flex items-center gap-1.5 text-[12px] text-text-muted">
@@ -196,7 +251,7 @@ export function SortingInputBar({
                 onChange={(event) => setSizeText(event.target.value)}
                 aria-label="Array size"
                 data-testid="input-size"
-                className="h-7 w-14 rounded-[6px] border border-border bg-bg px-2 font-mono text-[12px] tabular-nums text-text focus:border-border-strong focus:outline-none"
+                className="h-7 w-16 rounded-[6px] border border-border bg-bg px-2 font-mono text-[12px] tabular-nums text-text focus:border-border-strong focus:outline-none"
               />
             </label>
 
@@ -220,7 +275,11 @@ export function SortingInputBar({
               type="text"
               value={customText}
               onChange={(event) => setCustomText(event.target.value)}
-              placeholder="e.g. 42, -5, 19, 19, 0, 7 (empty allowed)"
+              placeholder={
+                requireIntegers
+                  ? 'e.g. 4, -2, 4, 0, 7 (integers, range ≤ 1,000)'
+                  : 'e.g. 42, -5, 19, 19, 0, 7 (empty allowed)'
+              }
               aria-label="Custom array values"
               data-testid="input-custom"
               className="h-7 min-w-0 flex-1 rounded-[6px] border border-border bg-bg px-2 font-mono text-[12px] tabular-nums text-text placeholder:text-text-muted focus:border-border-strong focus:outline-none"

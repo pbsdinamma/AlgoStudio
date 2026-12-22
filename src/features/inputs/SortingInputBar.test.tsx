@@ -16,6 +16,9 @@ describe('SortingInputBar validation', () => {
       values: [-5, 10, 10, 0, 3],
     });
     expect(parseCustomArray('1, abc, 3', 100).ok).toBe(false);
+    expect(parseCustomArray('1, 2.5, 3', 100, { requireIntegers: true }).ok).toBe(false);
+    expect(parseCustomArray('0, 1001', 100, { requireIntegers: true, maxRange: 1000 }).ok).toBe(false);
+    expect(parseCustomArray('-500, 500', 100, { requireIntegers: true, maxRange: 1000 }).ok).toBe(true);
     expect(parseCustomArray(Array(101).fill('1').join(','), 100).ok).toBe(false);
     expect(validateSizeInput('101', 100).ok).toBe(false);
     expect(validateSizeInput('-1', 100).ok).toBe(false);
@@ -30,7 +33,7 @@ describe('SortingInputBar validation', () => {
       <SortingInputBar
         algorithmId="bubble-sort"
         maxElementsUi={100}
-        current={{ preset: 'random', size: 24, seed: 42, customValues: [] }}
+        current={{ preset: 'random', size: 24, seed: 42, customValues: [], pivotStrategy: 'random' }}
         onApply={onApply}
         onRandomize={vi.fn()}
       />,
@@ -53,6 +56,7 @@ describe('SortingInputBar validation', () => {
       size: 4,
       seed: 42,
       customValues: [5, -2, 5, 1],
+      pivotStrategy: 'random',
     });
   });
 });

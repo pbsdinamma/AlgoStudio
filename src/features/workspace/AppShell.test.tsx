@@ -31,12 +31,16 @@ describe('AppShell and DashboardCatalog', () => {
     expect(container.querySelectorAll('a[href="#"]').length).toBe(0);
 
     const catalog = screen.getByRole('region', { name: 'Algorithm catalog' });
-    expect(within(catalog).getAllByText('Planned')).toHaveLength(31);
-    expect(within(catalog).getAllByText('Ready')).toHaveLength(1);
-    expect(within(catalog).queryAllByRole('link')).toHaveLength(1);
+    expect(within(catalog).getAllByText('Planned')).toHaveLength(25);
+    expect(within(catalog).getAllByText('Ready')).toHaveLength(7);
+    expect(within(catalog).queryAllByRole('link')).toHaveLength(7);
     expect(within(catalog).getByRole('link', { name: /Bubble Sort/i })).toHaveAttribute(
       'href',
       '/sorting/bubble',
+    );
+    expect(within(catalog).getByRole('link', { name: /Counting Sort/i })).toHaveAttribute(
+      'href',
+      '/sorting/counting',
     );
     expect(within(catalog).queryAllByRole('button')).toHaveLength(0);
     expect(within(catalog).getByText('Dijkstra')).toBeInTheDocument();

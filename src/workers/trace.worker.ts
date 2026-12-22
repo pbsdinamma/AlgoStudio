@@ -37,7 +37,7 @@ self.onmessage = (event: MessageEvent<TraceWorkerRequest>) => {
   try {
     const rng = createSeededRng(req.seed);
     // Operate on a private copy of the input; never mutate caller data.
-    const gen = algo.run([...req.input], rng);
+    const gen = algo.run([...req.input], rng, req.options);
 
     let chunk: ExecEvent[] = [];
     let totalEvents = 0;

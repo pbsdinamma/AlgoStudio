@@ -69,3 +69,14 @@ Log of approved decisions, overrides, and engineering tradeoffs made during impl
 - **`TapeEventKind`:** Implemented as an `as const` object rather than `const enum` for clean compatibility across `isolatedModules`, Turbopack, SWC, and Vitest.
 - **Worker streaming:** `src/workers/trace.worker.ts` emits chunks of events and immediately discards chunk references so peak heap is not doubled.
 - **Phase 2 UI bar cap:** `BarRenderer` (DOM/SVG) caps UI input at 100 bars (`BUBBLE_SORT_META.maxElementsUi = 100`), while `bubble.test.ts` proves `n = 400` worst-case reversed completes under the 200,000-event cap (~160,400 events).
+
+## 2026-12-22 — Phase 3 (Complete Sorting Module & Canvas Renderer)
+- **Zero `src/core/` edits:** All 6 new sorting algorithms (Selection, Insertion, Merge, Quick, Heap, Counting) run cleanly on the frozen Phase 2 engine without modifying a single line in `src/core/`.
+- **Canvas bar renderer (`> 100` bars):** `BarRenderer` promotes automatically to `CanvasBarRenderer` above 100 bars, caching `createPattern` hatch/cross-hatch/dot/stripe fills for widths `>= 4px` and drawing height/shape-coded top-cap markers (`pivot`, `swap`, `compare`, `active`) for sub-pixel bar widths (`2,000` bars).
+- **Auxiliary arrays & Heap tree view:** Merge `aux` and Counting `count`/`output` render as labeled cells up to `40` items and compact DPR Canvas strips above that. Heap Sort derives its SVG tree view (`≤ 63` visible nodes) directly from `main` with zero duplicate tree ops.
+- **Quick Sort iterative stack:** `runQuickSort` uses an explicit stack (pushing larger partition first) while emitting `frame.push`/`frame.pop`, avoiding JS call-stack overflow on `n = 2,000` sorted/reversed input with `last` pivot.
+- **Counting Sort negatives:** Shifts bucket indices by `minVal` (`bucket = value - minVal`), enforcing integers and `maxVal - minVal ≤ 1,000` both in `SortingInputBar` and inside `validateCountingInput`.
+- **Phase 3 real browser benchmarks (Chromium `161.0.8219.4`, i5-11400H / 16 GB RAM, static `out/` build):**
+  - Merge Sort `n = 2,000` Canvas playback at `2,000 steps/s`: **`89.2 fps`** (`179` frames / `2,005.8 ms`, avg `11.21 ms`, p95 `12.2 ms`, max `30.3 ms`).
+  - Bubble Sort reversed `n = 400` (`159,766` events): seek min `0.7 ms`, median **`0.9 ms`**, max **`7.9 ms`**.
+  - Quick Sort `last`-pivot reversed `n = 2,000` (`200,000` events, `TRUNCATED`): seek min `0.9 ms`, median **`3.3 ms`**, max **`4.5 ms`**.

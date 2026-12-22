@@ -40,6 +40,7 @@ export function formatBubbleSortNote(note: EventNote): string {
 export const BUBBLE_SORT_META: AlgorithmMeta = {
   id: 'bubble-sort',
   name: 'Bubble Sort',
+  slug: 'bubble',
   fileName: 'bubbleSort.ts',
   category: 'sorting',
   complexity: {
@@ -51,7 +52,8 @@ export const BUBBLE_SORT_META: AlgorithmMeta = {
   stable: true,
   inPlace: true,
   maxElementsEngine: 400,
-  maxElementsUi: 100, // Phase 2 DOM/SVG cap; lifted to 400 in Phase 3 with Canvas renderer.
+  maxElementsUi: 400,
+  pointerNames: ['j', 'end'],
   description:
     'Repeatedly steps through the unsorted prefix, swapping adjacent out-of-order elements, with early exit if a pass makes zero swaps.',
   formatNote: formatBubbleSortNote,

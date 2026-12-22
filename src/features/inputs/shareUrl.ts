@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { SortingPreset } from '@/algorithms/sorting/types';
+import type { PivotStrategy, SortingPreset } from '@/algorithms/sorting/types';
 
 export const MAX_SHARE_HASH_LENGTH = 2_048;
 
@@ -9,6 +9,7 @@ const SharePayloadSchema = z.object({
   preset: z.enum(['random', 'nearly-sorted', 'reversed', 'many-duplicates', 'custom']),
   size: z.number().int().min(0).max(2000),
   seed: z.number().int().min(0).max(0xffffffff),
+  pivotStrategy: z.enum(['random', 'last', 'median-of-three']).optional(),
   custom: z.array(z.number().finite()).optional(),
 });
 
@@ -19,6 +20,7 @@ export function encodeShareHash(payload: {
   preset: SortingPreset;
   size: number;
   seed: number;
+  pivotStrategy?: PivotStrategy;
   custom?: readonly number[];
 }): { hash: string | null; tooLarge: boolean } {
   const obj: SharePayload = {
@@ -27,6 +29,7 @@ export function encodeShareHash(payload: {
     preset: payload.preset,
     size: payload.size,
     seed: payload.seed >>> 0,
+    ...(payload.pivotStrategy ? { pivotStrategy: payload.pivotStrategy } : {}),
     ...(payload.preset === 'custom' && payload.custom ? { custom: [...payload.custom] } : {}),
   };
 
