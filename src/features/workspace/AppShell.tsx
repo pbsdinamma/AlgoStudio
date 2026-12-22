@@ -136,9 +136,13 @@ export function AppShell({
                       <Link
                         href={mod.href}
                         onClick={() => setSidebarOpen(false)}
-                        aria-current={pathname === mod.href ? 'page' : undefined}
+                        aria-current={
+                          pathname.replace(/\/$/, '') === mod.href.replace(/\/$/, '')
+                            ? 'page'
+                            : undefined
+                        }
                         className={`flex items-center justify-between py-1 pl-4 pr-3 text-[13px] transition-colors duration-100 ${
-                          pathname === mod.href
+                          pathname.replace(/\/$/, '') === mod.href.replace(/\/$/, '')
                             ? 'border-l-2 border-primary bg-surface-elevated font-medium text-text'
                             : 'text-text-muted hover:bg-surface-elevated hover:text-text'
                         }`}
@@ -244,9 +248,11 @@ export function AppShell({
                   <span className="truncate text-[13px] font-semibold text-text">
                     {title}
                   </span>
-                  <Badge tone="neutral" className="hidden sm:inline-flex">
-                    {counts.ready}/{counts.total} ready
-                  </Badge>
+                  <span className="hidden sm:inline-flex">
+                    <Badge tone="neutral">
+                      {counts.ready}/{counts.total} ready
+                    </Badge>
+                  </span>
                 </nav>
               </div>
 
@@ -254,25 +260,27 @@ export function AppShell({
                 {toolbar}
                 {inspector && (
                   <>
-                    <Button
-                      variant="icon"
-                      size="sm"
-                      onClick={toggleInspector}
-                      aria-label={inspectorOpen ? 'Hide inspector' : 'Show inspector'}
-                      aria-pressed={inspectorOpen}
-                      className="hidden min-[1100px]:inline-flex"
-                    >
-                      <PanelRight className="h-3.5 w-3.5 stroke-[1.5]" aria-hidden="true" />
-                    </Button>
-                    <Button
-                      variant="icon"
-                      size="sm"
-                      onClick={() => setMobileInspectorOpen(true)}
-                      aria-label="Open inspector drawer"
-                      className="min-[1100px]:hidden"
-                    >
-                      <PanelRight className="h-3.5 w-3.5 stroke-[1.5]" aria-hidden="true" />
-                    </Button>
+                    <span className="hidden min-[1100px]:inline-flex">
+                      <Button
+                        variant="icon"
+                        size="sm"
+                        onClick={toggleInspector}
+                        aria-label={inspectorOpen ? 'Hide inspector' : 'Show inspector'}
+                        aria-pressed={inspectorOpen}
+                      >
+                        <PanelRight className="h-3.5 w-3.5 stroke-[1.5]" aria-hidden="true" />
+                      </Button>
+                    </span>
+                    <span className="inline-flex min-[1100px]:hidden">
+                      <Button
+                        variant="icon"
+                        size="sm"
+                        onClick={() => setMobileInspectorOpen(true)}
+                        aria-label="Open inspector drawer"
+                      >
+                        <PanelRight className="h-3.5 w-3.5 stroke-[1.5]" aria-hidden="true" />
+                      </Button>
+                    </span>
                   </>
                 )}
                 <Button

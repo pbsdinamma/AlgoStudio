@@ -31,10 +31,14 @@ describe('AppShell and DashboardCatalog', () => {
     expect(container.querySelectorAll('a[href="#"]').length).toBe(0);
 
     const catalog = screen.getByRole('region', { name: 'Algorithm catalog' });
-    expect(within(catalog).getAllByText('Planned')).toHaveLength(32);
-    expect(within(catalog).queryAllByRole('link')).toHaveLength(0);
+    expect(within(catalog).getAllByText('Planned')).toHaveLength(31);
+    expect(within(catalog).getAllByText('Ready')).toHaveLength(1);
+    expect(within(catalog).queryAllByRole('link')).toHaveLength(1);
+    expect(within(catalog).getByRole('link', { name: /Bubble Sort/i })).toHaveAttribute(
+      'href',
+      '/sorting/bubble',
+    );
     expect(within(catalog).queryAllByRole('button')).toHaveLength(0);
-    expect(within(catalog).getByText('Bubble Sort')).toBeInTheDocument();
     expect(within(catalog).getByText('Dijkstra')).toBeInTheDocument();
     expect(within(catalog).getByText('Matrix Chain Multiplication')).toBeInTheDocument();
   });
@@ -79,8 +83,8 @@ describe('AppShell and DashboardCatalog', () => {
     await user.keyboard('{Control>}k{/Control}');
     const reopened = await screen.findByTestId('command-palette');
     const reopenedSearch = within(reopened).getByLabelText('Search commands');
-    await user.type(reopenedSearch, 'Bubble');
-    const plannedItem = within(reopened).getByText('Bubble Sort').closest('li');
+    await user.type(reopenedSearch, 'Dijkstra');
+    const plannedItem = within(reopened).getByText('Dijkstra').closest('li');
     expect(plannedItem).toHaveAttribute('data-status', 'planned');
 
     await user.keyboard('{Escape}');

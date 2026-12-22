@@ -3,3 +3,7 @@ export * from './world';
 export * from './apply';
 export * from './checkpoints';
 export * from './trace';
+export * from './rng';
+export * from './sourceAnchors';
+export * from './engine';
+export * from './player';

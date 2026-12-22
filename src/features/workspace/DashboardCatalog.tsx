@@ -50,7 +50,7 @@ export function DashboardCatalog() {
       </section>
 
       {/* Catalog grouped tables */}
-      <section aria-label="Algorithm catalog" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <section aria-label="Algorithm catalog" className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         {CATALOG_CATEGORIES.map((category) => {
           const items = getModulesByCategory(category.id);
           return (

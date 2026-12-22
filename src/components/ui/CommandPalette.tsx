@@ -42,6 +42,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
 
   const actions = useMemo<PaletteAction[]>(() => {
     const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    const readyModules = CATALOG_MODULES.filter((mod) => mod.status === 'ready' && mod.href);
     return [
       {
         id: 'nav-catalog',
@@ -54,6 +55,17 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
           onClose();
         },
       },
+      ...readyModules.map<PaletteAction>((mod) => ({
+        id: `nav-${mod.id}`,
+        label: mod.name,
+        group: mod.category,
+        keywords: `${mod.category} ${mod.complexity} visualizer`,
+        icon: 'catalog',
+        run: () => {
+          if (mod.href) router.push(mod.href);
+          onClose();
+        },
+      })),
       {
         id: 'theme-toggle',
         label: `Switch to ${nextTheme} theme`,
