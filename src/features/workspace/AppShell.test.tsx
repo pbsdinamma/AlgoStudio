@@ -31,9 +31,9 @@ describe('AppShell and DashboardCatalog', () => {
     expect(container.querySelectorAll('a[href="#"]').length).toBe(0);
 
     const catalog = screen.getByRole('region', { name: 'Algorithm catalog' });
-    expect(within(catalog).getAllByText('Planned')).toHaveLength(19);
-    expect(within(catalog).getAllByText('Ready')).toHaveLength(13);
-    expect(within(catalog).queryAllByRole('link')).toHaveLength(13);
+    expect(within(catalog).getAllByText('Planned')).toHaveLength(16);
+    expect(within(catalog).getAllByText('Ready')).toHaveLength(16);
+    expect(within(catalog).queryAllByRole('link')).toHaveLength(16);
     expect(within(catalog).getByRole('link', { name: /Bubble Sort/i })).toHaveAttribute(
       'href',
       '/sorting/bubble',
@@ -50,8 +50,12 @@ describe('AppShell and DashboardCatalog', () => {
       'href',
       '/linear/doubly-linked-list',
     );
+    expect(within(catalog).getByRole('link', { name: /Dijkstra/i })).toHaveAttribute(
+      'href',
+      '/graphs/dijkstra',
+    );
     expect(within(catalog).queryAllByRole('button')).toHaveLength(0);
-    expect(within(catalog).getByText('Dijkstra')).toBeInTheDocument();
+    expect(within(catalog).getByText('Bellman-Ford')).toBeInTheDocument();
     expect(within(catalog).getByText('Matrix Chain Multiplication')).toBeInTheDocument();
   });
 
@@ -95,8 +99,8 @@ describe('AppShell and DashboardCatalog', () => {
     await user.keyboard('{Control>}k{/Control}');
     const reopened = await screen.findByTestId('command-palette');
     const reopenedSearch = within(reopened).getByLabelText('Search commands');
-    await user.type(reopenedSearch, 'Dijkstra');
-    const plannedItem = within(reopened).getByText('Dijkstra').closest('li');
+    await user.type(reopenedSearch, 'Bellman-Ford');
+    const plannedItem = within(reopened).getByText('Bellman-Ford').closest('li');
     expect(plannedItem).toHaveAttribute('data-status', 'planned');
 
     await user.keyboard('{Escape}');

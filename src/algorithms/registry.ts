@@ -1,5 +1,6 @@
 import type { SortingAlgorithmDefinition } from './sorting/types';
 import type { LinearStructureDefinition } from './linear/types';
+import type { GraphAlgorithmDefinition } from './graphs/types';
 import { BUBBLE_SORT } from './sorting/bubble';
 import { COUNTING_SORT } from './sorting/counting';
 import { HEAP_SORT } from './sorting/heap';
@@ -13,6 +14,9 @@ import { DOUBLY_LINKED_LIST_STRUCTURE } from './linear/doubly-linked-list';
 import { QUEUE_STRUCTURE } from './linear/queue';
 import { SINGLY_LINKED_LIST_STRUCTURE } from './linear/singly-linked-list';
 import { STACK_STRUCTURE } from './linear/stack';
+import { BFS_ALGORITHM } from './graphs/bfs';
+import { DFS_ALGORITHM } from './graphs/dfs';
+import { DIJKSTRA_ALGORITHM } from './graphs/dijkstra';
 
 const SORTING_LIST: readonly SortingAlgorithmDefinition[] = [
   BUBBLE_SORT,
@@ -55,4 +59,22 @@ export function getLinearStructure(id: string): LinearStructureDefinition | unde
 
 export function listLinearStructures(): readonly LinearStructureDefinition[] {
   return LINEAR_LIST;
+}
+
+const GRAPH_LIST: readonly GraphAlgorithmDefinition[] = [
+  BFS_ALGORITHM,
+  DFS_ALGORITHM,
+  DIJKSTRA_ALGORITHM,
+];
+
+const GRAPH_REGISTRY = new Map<string, GraphAlgorithmDefinition>(
+  GRAPH_LIST.map((def) => [def.meta.id, def]),
+);
+
+export function getGraphAlgorithm(id: string): GraphAlgorithmDefinition | undefined {
+  return GRAPH_REGISTRY.get(id);
+}
+
+export function listGraphAlgorithms(): readonly GraphAlgorithmDefinition[] {
+  return GRAPH_LIST;
 }

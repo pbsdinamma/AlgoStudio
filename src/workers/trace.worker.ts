@@ -1,4 +1,4 @@
-import { getSortingAlgorithm } from '@/algorithms/registry';
+import { getGraphAlgorithm, getSortingAlgorithm } from '@/algorithms/registry';
 import { MAX_TRACE_EVENTS, createSeededRng, type ExecEvent } from '@/core';
 import type { TraceWorkerRequest, TraceWorkerResponse } from './traceProtocol';
 
@@ -21,23 +21,36 @@ self.onmessage = (event: MessageEvent<TraceWorkerRequest>) => {
   const runId = req.runId;
   activeRunId = runId;
 
-  const algo = getSortingAlgorithm(req.algorithmId);
-  if (!algo) {
-    post({
-      type: 'error',
-      runId,
-      message: `Unknown algorithm: ${req.algorithmId}`,
-    });
-    return;
-  }
-
   const chunkSize = Math.max(50, Math.min(10_000, req.chunkSize ?? 2_000));
   const limit = Math.max(1, Math.min(MAX_TRACE_EVENTS, req.maxEvents ?? MAX_TRACE_EVENTS));
 
   try {
-    const rng = createSeededRng(req.seed);
-    // Operate on a private copy of the input; never mutate caller data.
-    const gen = algo.run([...req.input], rng, req.options);
+    let gen: Generator<ExecEvent, void, void>;
+    if (req.type === 'start-graph') {
+      const graphAlgo = getGraphAlgorithm(req.algorithmId);
+      if (!graphAlgo) {
+        post({
+          type: 'error',
+          runId,
+          message: `Unknown graph algorithm: ${req.algorithmId}`,
+        });
+        return;
+      }
+      gen = graphAlgo.run(req.graphInput);
+    } else {
+      const algo = getSortingAlgorithm(req.algorithmId);
+      if (!algo) {
+        post({
+          type: 'error',
+          runId,
+          message: `Unknown algorithm: ${req.algorithmId}`,
+        });
+        return;
+      }
+      const rng = createSeededRng(req.seed);
+      // Operate on a private copy of the input; never mutate caller data.
+      gen = algo.run([...req.input], rng, req.options);
+    }
 
     let chunk: ExecEvent[] = [];
     let totalEvents = 0;
