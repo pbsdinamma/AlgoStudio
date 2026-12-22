@@ -64,10 +64,10 @@
   --grid-line: rgba(120, 116, 106, 0.22);
   --focus-ring: #16171a;
 
-  --state-compare: #9a6500;
+  --state-compare: #855500;
   --state-compare-fg: #ffffff;
   --state-compare-bg: #fbf2da;
-  --state-compare-border: rgba(154, 101, 0, 0.45);
+  --state-compare-border: rgba(133, 85, 0, 0.45);
 
   --state-swap: #b83222;
   --state-swap-fg: #ffffff;

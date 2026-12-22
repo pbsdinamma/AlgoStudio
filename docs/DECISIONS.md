@@ -143,3 +143,15 @@ Log of approved decisions, overrides, and engineering tradeoffs made during impl
 - **Topological Sort:** Rejects undirected graphs explicitly and implements Kahn's algorithm with sorted ready-queue tie-breaking, live `inDegree` badges on nodes, and DFS cycle extraction (including self-loops) on remaining `inDegree > 0` vertices with `'cycle'` highlights.
 - **Bug fixes caught by invariants & tests:** Replaced `while (r.frontierItems('relaxed').length > 0)` in Bellman-Ford (which looped against pre-emit scratch state) with a bounded reverse `for` loop, tracked local working arrays during multi-insert `pushNeighbors` (Prim) and `initOps` (Topological Sort), deduplicated cycle/compare mark sets in single events, and added `data-status="ready"` on command palette items.
 - **Polish from screenshot review:** Graph toolbar now shows `algo.meta.maxNodes` (`25` on Floyd-Warshall, `150` on others) instead of hard-coding `150`, and `FloydWarshallMatrix` sizes snugly (`lg:min-w-[250px] lg:max-w-[50%]`) to maximize canvas space on small matrices.
+
+## 2026-12-22 — Phase 10 (Accessibility, Responsive, Dashboard, Audit & Final Docs)
+- **Dashboard search, filters & recent sessions:** Added real-time search (by name, category, complexity, or limit note), category filter pills, empty state with reset, and Zod-validated `localStorage` recent sessions (`algostudio:recent:v1`, max 8 entries, recorded in `AppShell` on route visits with explicit `Clear` button and zero fake entries).
+- **Light-theme WCAG AA contrast fix (measured):** Audited every dark and light token pair against WCAG AA (`≥ 4.5:1`). Dark theme passed `12/12` (`5.09:1–15.38:1`). Light theme measured `4.44:1` on `--state-compare` (`#9a6500`) over `--state-compare-bg` (`#fbf2da`); darkened `--state-compare` to **`#855500`** (and matching border tint) so every light pair passes comfortably (`> 4.9:1`).
+- **Full responsive, theme, ARIA & performance audit (`out/` static build):**
+  - `34` routes × `4` viewports (`360`, `768`, `1024`, `1440px`) × `2` themes (`dark`, `light`) = **`272 / 272` passed**, `0` horizontal overflows, `0` console/page errors.
+  - `prefers-reduced-motion: reduce` clamps transitions to `0.01ms` (`1e-05s` computed).
+  - `0` unlabeled visible controls, `<main>` and skip-to-content landmarks present across all audited workspace types.
+  - Shell DOM stability during 600 ms Bubble Sort playback: `0` `<header>` mutations and `0` sidebar `<aside>` mutations.
+  - DP `50 × 50` (`2,500` cells) Knapsack trace + DOM render: **`304 ms`**.
+  - Total static JS: `1,768.0 KB` raw / **`498.8 KB` gzip** (`40` chunks, zero WASM); CSS: `42.1 KB` raw / **`8.6 KB` gzip**; initial route payloads `258.2–325.0 KB` gzip.
+- **No speculative optimization:** Runtime and bundle measurements are well within targets, so no risky code-splitting refactors or `src/core/` edits were made.

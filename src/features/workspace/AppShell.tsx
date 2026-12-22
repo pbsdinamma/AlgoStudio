@@ -12,11 +12,13 @@ import { Kbd } from '@/components/ui/Kbd';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import {
   CATALOG_CATEGORIES,
+  CATALOG_MODULES,
   getCatalogCounts,
   getModulesByCategory,
 } from '@/features/workspace/catalog';
 import { useGlobalShortcuts } from '@/features/workspace/useGlobalShortcuts';
 import { usePreferencesStore } from '@/stores/preferences';
+import { useRecentSessionsStore } from '@/stores/recentSessions';
 
 export interface AppShellProps {
   title: string;
@@ -37,6 +39,8 @@ export function AppShell({
 }: AppShellProps) {
   const pathname = usePathname();
   const hydrate = usePreferencesStore((state) => state.hydrate);
+  const hydrateRecent = useRecentSessionsStore((state) => state.hydrate);
+  const recordSession = useRecentSessionsStore((state) => state.recordSession);
   const inspectorOpen = usePreferencesStore((state) => state.inspectorOpen);
   const toggleInspector = usePreferencesStore((state) => state.toggleInspector);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -47,7 +51,36 @@ export function AppShell({
 
   useEffect(() => {
     hydrate();
-  }, [hydrate]);
+    hydrateRecent();
+  }, [hydrate, hydrateRecent]);
+
+  useEffect(() => {
+    const normalized = pathname.replace(/\/$/, '') || '/';
+    if (normalized === '/compare') {
+      recordSession({
+        id: 'compare',
+        title: 'Compare Mode',
+        href: '/compare',
+        category: 'Sorting',
+        glyph: 'bars-merge',
+      });
+      return;
+    }
+    const mod = CATALOG_MODULES.find(
+      (item) => item.href && item.href.replace(/\/$/, '') === normalized,
+    );
+    if (mod && mod.href) {
+      const catLabel =
+        CATALOG_CATEGORIES.find((cat) => cat.id === mod.category)?.shortLabel ?? mod.category;
+      recordSession({
+        id: mod.id,
+        title: mod.name,
+        href: mod.href,
+        category: catLabel,
+        glyph: mod.glyph,
+      });
+    }
+  }, [pathname, recordSession]);
 
   const openPalette = useCallback(() => {
     setSidebarOpen(false);

@@ -1,13 +1,13 @@
 # AlgoStudio — Technical Architecture
 
-> Source: `AlgoStudio Technical Architecture.pdf` (22 December 2026), updated to reflect the approved overrides in [DECISIONS.md](./DECISIONS.md) and the implementation through Phase 6 (MVP).
+> Source: `AlgoStudio Technical Architecture.pdf` (22 December 2026), updated to reflect the approved overrides in [DECISIONS.md](./DECISIONS.md) and the completed Phase 10 implementation (`32 / 32` modules).
 
 ## Summary
 
 AlgoStudio is a client-only interactive DSA visualizer in which every algorithm records a trace of invertible events once, and playback moves a cursor through that trace. Algorithms know nothing about the UI, and the execution engine knows nothing about any particular algorithm.
 
 - **Backend:** None. Pure Next.js static export (`output: 'export'`, `trailingSlash: true`).
-- **Persistence:** User preferences (theme, inspector state) live in Zod-validated `localStorage` (`algostudio:preferences:v1`).
+- **Persistence:** User preferences (theme, inspector state) live in `localStorage` (`algostudio:preferences:v1`), and dashboard recent sessions live in `localStorage` (`algostudio:recent:v1`, max 8 entries). Both are Zod-validated with safe fallback on corrupt/private storage.
 - **Sharing:** Sorting runs encode algorithm, preset, size, seed, pivot strategy, and short custom arrays (`≤ 2,048` chars) in the URL hash (`#s=...`).
 - **Non-goals for v1:** user-written code execution, accounts, cloud sync, video/GIF export, quiz mode, collaboration, i18n.
 
@@ -28,8 +28,8 @@ flowchart LR
 | Layer | Owns | May import |
 |---|---|---|
 | `src/core/` | Event types, `World`, `apply`/`revert`, `Trace`, checkpoints, `EngineController`, `PlayerController`, seeded RNG, source anchor parser | Nothing (no React, DOM, Next, clocks, or `Math.random`) |
-| `src/algorithms/` | `sorting/`, `linear/`, `graphs/` (later `trees/`, `hashing/`, `dp/`), `registry.ts` (`run`, `plain`, `meta`, `source`) | `src/core/` and sibling algorithm files (no React, DOM, clocks, or `Math.random`) |
-| `src/renderers/` | `bars/`, `list/`, `graph/` (later `tree/`, `table/`, `hash/`) | `src/core/`, React, UI utilities (forbids `algorithms`, `workers`, `features`, `app`) |
+| `src/algorithms/` | `sorting/`, `linear/`, `trees/`, `hashing/`, `graphs/`, `dp/`, `registry.ts` (`run`, `plain`, `meta`, `source`) | `src/core/` and sibling algorithm files (no React, DOM, clocks, or `Math.random`) |
+| `src/renderers/` | `bars/`, `list/`, `tree/`, `hash/`, `graph/`, `table/` | `src/core/`, React, UI utilities (forbids `algorithms`, `workers`, `features`, `app`) |
 | `src/workers/` | `trace.worker.ts`, `benchmark.worker.ts`, message protocols, benchmark stats | `src/core/`, `src/algorithms/` (forbids `features`, React, DOM, UI) |
 | `src/features/` | Workspaces, compare clock, linear session trace, graph history, playback controls, tape, Shiki code panel, inspector, inputs, catalog | `src/renderers/`, `src/algorithms/`, `src/core/`, `src/stores/`, `src/components/` (forbids `app`) |
 | `src/app/` | Next.js App Router static pages, tokens (`globals.css`), layout + pre-paint theme script | `src/features/`, `src/stores/`, `src/components/`, `src/algorithms/` |
@@ -94,7 +94,7 @@ No `edge.insert`/`edge.remove`, `table.create`/`destroy`, or `frontier.create`/`
 
 ## Execution Engine & Playback
 
-- **Recording:** Sorting and graph generators run inside `src/workers/trace.worker.ts`, streaming event chunks (`500–2,500` events/chunk) and discarding chunk references immediately so heap usage is never doubled.
+- **Recording:** Sorting, graph, and DP generators run inside `src/workers/trace.worker.ts` (`start`, `start-graph`, `start-dp`), streaming event chunks (`500–2,500` events/chunk) and discarding chunk references immediately so heap usage is never doubled.
 - **Separate statuses:** `recordingStatus` (`idle | generating | complete | truncated | error`) is tracked independently from `playerStatus` (`idle | playing | paused | ended`).
 - **World state:** One mutable `World` per `EngineController`, paired with per-entity version numbers subscribed via React `useSyncExternalStore`.
 - **Checkpoints & Seeking:** `seekTo(target)` starts from the current cursor or nearest checkpoint, whichever is strictly closer. Checkpoint interval is `max(500, ceil(eventCount / 50))` (~50 snapshots retained). During chunked recording, interval widens and unaligned intermediate snapshots are pruned.
@@ -109,12 +109,15 @@ No `edge.insert`/`edge.remove`, `table.create`/`destroy`, or `frontier.create`/`
 |---|---|
 | `World`, `Trace`, checkpoints, `tapeKinds` | `EngineController` (one per workspace/compare panel) |
 | `playerStatus`, `cursor`, `speed`, `waitingForStream` | `PlayerController` (via `useSyncExternalStore`) |
-| Theme, inspector open | Global Zustand store (`src/stores/preferences.ts`) |
+| Theme, inspector open, recent sessions | Global Zustand stores (`src/stores/preferences.ts`, `src/stores/recentSessions.ts`) |
 | Graph node positions, pan/zoom, editor undo/redo | Feature view state (`src/features/graphs/graphHistory.ts`) |
 
 - **Sorting bars:** DOM/SVG up to `100` bars; DPR-scaled Canvas above `100` bars (up to `2,000`) with cached hatch/cross-hatch/dot/stripe `CanvasPattern` fills (`>= 4px`) and height/shape top-cap ticks when sub-pixel.
 - **Auxiliary arrays:** Cells up to `40` items; compact DPR Canvas strip above `40`.
-- **Heap tree view:** Derived directly from `main` array (`≤ 63` visible nodes).
+- **Trees:** Shared O(n) contour-merging Reingold–Tilford tidy layout (`src/renderers/tree/tidyLayout.ts`) with pan/zoom (`TreeCanvas.tsx`); layout recomputes only on cursor/trace change, never during pan/zoom.
+- **Hashing:** Bucket chains and open-addressing probe cards (`src/renderers/hash/HashTableRenderer.tsx`), using two-event `arr.create`/`destroy` rehash splits and prime capacity growth (capped at `97`).
+- **Dynamic programming & Floyd-Warshall matrices:** `w-fit max-w-full`, `border-separate border-spacing-0`, and inset colored rings paired with state patterns and tags (`DEP`/`SET`/`TB`/`ANS`/`IMP`/`CYC`) so collapsed borders never obscure active states.
+- **Graph rendering:** `GraphCanvas` curves parallel/bidirectional edges and self-loops, shows `CYC` dashed cycle styling, and adapts node sub-labels (`dist`, `timestamps`, `inDegree`, `component`, `none`). `FloydWarshallMatrix` renders paired `dist[i][j]` and `next[i][j]` tabs alongside the graph.
 - **Execution tape:** Full-width DPR Canvas scrubber backed by `Uint8Array` (`1 B/event`) classification; draws discrete spaced event ticks when `total < bucketCount` (including a crisp centered single marker when `total === 1`) and bucketed stride-sampled bars for long traces.
 - **Code panel:** `shiki/core` + JavaScript regex engine (`createJavaScriptRegexEngine`) with only TypeScript grammar and dark/light themes (zero WASM).
 
@@ -127,9 +130,9 @@ No `edge.insert`/`edge.remove`, `table.create`/`destroy`, or `frontier.create`/`
 | Counting Sort | `2,000` elements, integers, value range `≤ 1,000` |
 | Linear bounded structures | Capacity `1–16` (`cap = 1` supported) |
 | Linear session compaction cap | `2,000` retained events (auto-compacts oldest segment; manual `Compact` button available) |
-| Trees (Phase 7) | `500` nodes |
-| Graphs | `150` nodes (`25` for animated Floyd-Warshall in Phase 9) |
-| DP tables (Phase 8) | Hard cap `2,500` cells (no virtualization) |
+| Trees | `500` nodes |
+| Graphs | `150` nodes (`25` for animated Floyd-Warshall) |
+| DP tables | Hard cap `2,500` cells (no virtualization) |
 | Any trace | `200,000` events (`truncated` status beyond cap) |
 
 Targets on a mid-range laptop: `60 fps` with `2,000` bars; seek `< 50 ms` on a full `200,000`-event trace. See [README.md](../README.md#measured-benchmarks) for measured results.

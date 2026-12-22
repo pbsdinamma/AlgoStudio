@@ -2,13 +2,19 @@
 
 An interactive, client-only **DSA visualization workbench** built like an oscilloscope for algorithms. Every algorithm records a deterministic trace of invertible events once inside a Web Worker; playback, rewind, scrubbing, and side-by-side comparisons move a single cursor through that trace without ever re-running the algorithm.
 
-- **No backend, database, or accounts.** Everything runs in the browser as a Next.js static export.
-- **MVP complete (Phases 1–6):** `16 / 32` modules live (`7` sorting, `Compare & Benchmark`, `6` linear structures, `3` graph algorithms + interactive editor).
-- **Zero `src/core/` edits** across Phases 3–6 (only the StrictMode-safe `PlayerController.attach()` helper added during stabilization).
+- **No backend, database, or accounts.** Everything runs in the browser as a Next.js static export (`output: 'export'`, `37` prerendered static routes).
+- **All `32 / 32` modules live (`0 planned`):**
+  - **Sorting (7) + Compare & Benchmark:** Bubble, Selection, Insertion, Merge, Quick, Heap, Counting
+  - **Linear (6):** Stack, Queue, Circular Queue, Deque, Singly Linked List, Doubly Linked List
+  - **Trees (4):** BST, AVL, Binary Heap, Trie
+  - **Hashing (2):** Separate Chaining, Linear Probing
+  - **Graphs (8) + Interactive Editor:** BFS, DFS, Dijkstra, Bellman-Ford, Floyd-Warshall, Prim, Kruskal, Topological Sort
+  - **Dynamic Programming (5):** 0/1 Knapsack, LCS, LIS (`O(n²)`), Coin Change (`min` & `ways`), Matrix Chain Multiplication
+- **Frozen `src/core/`:** Zero edits to `src/core/` across Phases 3–10 (only `PlayerController.attach()` added during pre-Phase 7 stabilization).
 
 ## Screenshots
 
-| Catalog Dashboard (Dark) | Sorting — Merge Sort + Auxiliary Buffer |
+| Catalog Dashboard (Search, Filters & Recent Sessions) | Sorting — Merge Sort + Auxiliary Buffer |
 |---|---|
 | ![Catalog Dashboard](docs/screenshots/dashboard.png) | ![Merge Sort](docs/screenshots/sorting-merge.png) |
 
@@ -16,15 +22,19 @@ An interactive, client-only **DSA visualization workbench** built like an oscill
 |---|---|
 | ![Compare Mode](docs/screenshots/compare.png) | ![Circular Queue](docs/screenshots/linear-ring.png) |
 
-| Graph Editor & Dijkstra Shortest Path | Single-Event Execution Tape |
+| AVL Tree (Heights, Balance Factors & Rotations) | Linear Probing (Tombstones & Probes) |
 |---|---|
-| ![Dijkstra](docs/screenshots/graph-dijkstra.png) | ![Single Event Tape](docs/screenshots/linear-stack-single-tape.png) |
+| ![AVL Tree](docs/screenshots/trees-avl.png) | ![Linear Probing](docs/screenshots/hashing-linear-probing.png) |
+
+| 0/1 Knapsack DP (Dependencies & Recurrence) | Kruskal Spanning Forest + Union-Find |
+|---|---|
+| ![0/1 Knapsack](docs/screenshots/dp-knapsack.png) | ![Kruskal](docs/screenshots/graph-kruskal.png) |
 
 ---
 
 ## Quick Setup
 
-Requires **Node.js `26` (Active LTS, pinned in `.nvmrc` and `.node-version`)** and **`pnpm 10+`**.
+Requires **Node.js `26` (Active LTS, pinned in `.nvmrc` and `.node-version`)** and **`pnpm 10.33.4`**.
 
 ```bash
 pnpm install --frozen-lockfile
@@ -67,41 +77,41 @@ flowchart LR
 - `src/algorithms/` → imports only `src/core/` (and sibling algorithm files); pure and deterministic.
 - `src/renderers/` → imports `src/core/` and UI primitives (no `algorithms`, `workers`, `features`, or `app`).
 - `src/workers/` → imports `src/core/` and `src/algorithms/` (never `features`).
-- `src/features/` → orchestrates workspaces, compare clock, session traces, editor history, and playback controls.
-- `src/app/` → static App Router pages and design tokens.
+- `src/features/` → orchestrates workspaces, compare clock, session traces, graph history, and playback controls.
+- `src/app/` → static App Router pages and semantic CSS tokens.
 
 ---
 
 ## How Rewind Works
 
-1. **Record once:** An algorithm generator yields `ExecEvent` records (`{ line, note, ops }`) in a Web Worker. Each `Op` carries everything needed to reverse itself (`prev` and `next` values for `var`, `arr.write`, `node.patch`, `link`, `mark`, and `cell`; full `item`/`node` payloads for insert/remove; symmetric indices for `arr.swap`).
+1. **Record once:** An algorithm generator yields `ExecEvent` records (`{ line, note, ops }`) in a Web Worker. Each `Op` carries everything needed to reverse itself (`prev`/`next` values for `var`, `arr.write`, `node.patch`, `link`, `mark`, and `cell`; full `item`/`node` payloads for insert/remove; symmetric indices for `arr.swap`).
 2. **Apply & revert:** `applyEvent` runs `ops` forward; `revertEvent` runs exact inverses in reverse order. Counters (`comparisons`, `swaps`, `writes`, `ticks`) update strictly inside `apply` and `revert`.
-3. **Adaptive checkpoints:** `seekTo(target)` starts from whichever is strictly closer — the current cursor or the nearest retained checkpoint (spaced at `max(500, ceil(eventCount / 50))`, capped around ~50 world copies).
+3. **Adaptive checkpoints:** `seekTo(target)` starts from whichever is strictly closer — the current cursor or the nearest retained checkpoint (spaced at `max(500, ceil(eventCount / 50))`).
 4. **Single source of truth:** `PlayerController` runs one `requestAnimationFrame` loop (`1–2,000 steps/s`) that only moves `trace.cursor`. Active code anchors (`//@anchor`), explanations, and `compare` refs derive strictly from `events[cursor - 1]`.
-5. **Interactive compaction (linear structures):** Each operation appends a segment to one session trace. Rewinding and issuing a new op asks for confirmation before discarding future segments. Compacting folds the oldest complete segment into `trace.baseWorld` and strips residual highlight marks whose matching clear op sits at the start of the retained trace, keeping step `0` clean while maintaining `seek(k) === replaySequential(k)`.
+5. **Interactive compaction (linear, trees, hashing):** Each operation appends a segment to one persistent session trace. Rewinding and issuing a new op asks for confirmation before discarding future segments. Compacting folds the oldest complete segment into `trace.baseWorld` and strips residual highlight marks whose matching clear op sits at the start of the retained trace, keeping step `0` clean while maintaining `seek(k) === replaySequential(k)`.
 
 ---
 
 ## How to Add an Algorithm (No Engine Edits)
 
-For a **sorting algorithm** (same pattern applies to linear structures and graph algorithms):
-
-1. Create `src/algorithms/sorting/<slug>/` with:
+1. Create `src/algorithms/<category>/<slug>/` with:
    - `source.ts` — readable TypeScript with unique `//@anchor` comments (stripped from display, mapped to 1-based line numbers).
-   - `meta.ts` — `AlgorithmMeta` (id, name, complexity profile, input cap, `formatNote(note)` templates).
-   - `plain.ts` — uninstrumented reference function used for differential tests and device benchmarking.
+   - `meta.ts` — metadata (id, name, complexity profile, input cap, `formatNote(note)` templates).
+   - `plain.ts` — uninstrumented reference function used for differential tests (and benchmarking for sorting).
    - `run.ts` — generator yielding strictly invertible `ExecEvent`s referencing anchors from `source.ts`.
-   - `index.ts` — exports the `SortingAlgorithmDefinition`.
+   - `index.ts` — exports the module definition.
 2. Register the definition in [src/algorithms/registry.ts](src/algorithms/registry.ts).
-3. Flip its entry in [src/features/workspace/catalog.ts](src/features/workspace/catalog.ts) from `planned` to `ready` with its `href`.
-4. Add a thin static page under `src/app/sorting/<slug>/page.tsx` rendering `<SortingWorkspace algorithmId="..." />`.
-5. Add unit/property tests verifying: `run` matches `plain` and reference output, every emitted `event.line` exists in `source.ts` with unique anchors, and full rewind restores `baseWorld`.
+3. Add or update its entry in [src/features/workspace/catalog.ts](src/features/workspace/catalog.ts).
+4. Add a thin static page under `src/app/<category>/<slug>/page.tsx` mounting the category workspace.
+5. Add unit/property tests verifying: `run` matches reference output, every emitted `event.line` exists in `source.ts` with unique anchors, and full rewind restores `baseWorld`.
 
 ---
 
-## Measured Benchmarks
+## Measured Benchmarks & Quality Audit
 
-*Hardware: ASUS TUF Gaming F17 (FX706HF), Intel Core i5-11400H (6C/12T), 16 GB RAM, Windows 11, Chromium `161.0.8219.4`.*
+*Hardware: ASUS TUF Gaming F17 (FX706HF), Intel Core i5-11400H (6C/12T), 16 GB RAM, Windows 11, Chromium `161.0.8219.4`, Node `v26.8.1`.*
+
+### Runtime Performance
 
 | Benchmark | Measured Result |
 |---|---|
@@ -113,27 +123,45 @@ For a **sorting algorithm** (same pattern applies to linear structures and graph
 | Compare 4 panels (`1440×900`, `n = 32`, ~`299 t/s`) | **`69.6 fps`** (avg `14.38 ms`, p95 `18.3 ms`, max `24.3 ms`) |
 | Dense graph `150` nodes / `900` directed edges — playing Dijkstra (`120 steps/s`) | **`62.1 fps`** (avg `16.11 ms`, p95 `30.3 ms`, max `36.2 ms`) |
 | Dense graph `150` nodes / `900` directed edges — dragging node `A` | **`118.5 fps`** (avg `8.44 ms`, p95 `18.2 ms`, max `30.3 ms`) |
+| 500-node Binary Heap `buildHeap` (`TreeCanvas`, `338` events) | **`162.5 fps`** (avg `6.16 ms`, p95 `6.2 ms`, max `18.4 ms`) · seek **`0.0 ms`** min / **`0.3 ms`** med / **`1.3 ms`** max |
+| DP `50 × 50` Knapsack (`2,500` cells, worker record + DOM render) | **`304 ms`** end-to-end |
+| Shell DOM stability during 600 ms Bubble Sort playback | **`0`** `<header>` mutations · **`0`** sidebar `<aside>` mutations |
 
-*(Note: the 150-node graph benchmark runs `GraphCanvas` directly via [tests/bench/phase6-graph-bench.mjs](tests/bench/phase6-graph-bench.mjs) with a production React bundle.)*
+### Static Export Bundle Footprint (`out/_next/static`)
+
+- **All static JS combined:** `1,768.0 KB` raw / **`498.8 KB` gzip** across `40` chunks (zero WASM).
+- **All CSS combined:** `42.1 KB` raw / **`8.6 KB` gzip**.
+- **Initial route JS payload (gzip):** `/` `258.2 KB` · `/dp/knapsack-01` `314.5 KB` · `/hashing/linear-probing` `316.5 KB` · `/linear/circular-queue` `319.8 KB` · `/trees/avl` `320.9 KB` · `/compare` `321.6 KB` · `/sorting/bubble` `322.8 KB` · `/graphs/floyd-warshall` `325.0 KB`.
+
+### Accessibility & Responsive Matrix
+
+- **Responsive & theme matrix:** `34` routes × `4` viewports (`360`, `768`, `1024`, `1440px`) × `2` themes (`dark`, `light`) = **`272 / 272` passed**, zero horizontal overflow, zero console/page errors.
+- **ARIA & landmarks:** `<main>`, skip-to-content link, and `0` unlabeled visible controls across all audited workspace types.
+- **Reduced motion:** `prefers-reduced-motion: reduce` clamps transitions to `0.01ms`.
+- **Contrast (WCAG AA ≥ 4.5:1):** Every dark and light foreground/background pair verified; Phase 10 darkened light-theme `--state-compare` from `#9a6500` (`4.44:1`) to **`#855500`** (`> 5.1:1`).
 
 ---
 
-## Limitations & Roadmap
+## Known Limitations
 
-- **Current module coverage (`16 / 32`):** Phases 7–10 remain planned (Trees: BST, AVL, Binary Heap, Trie; Hashing: Separate Chaining, Linear Probing; DP: 0/1 Knapsack, LCS, LIS, Coin Change, Matrix Chain; Graphs: Bellman-Ford, Floyd-Warshall, Prim, Kruskal, Topological Sort; final accessibility/dashboard pass).
-- **Dense graphs (`> 45` nodes):** Edge weight pills and node status sub-labels hide automatically to avoid clutter; the inspector table displays the first `60` nodes.
-- **Graph undo after topology edit:** Undoing a topology/weight/direction edit restores the prior graph, while keeping the cleared trace invalidated until you click `Run`.
-- **URL sharing:** Supports sorting workspaces only (up to `2 KB` hash payload).
-- **Memory encoding:** Uses plain typed event objects (~`286 B/event`, ~`55 MB` at `200,000` events). A compact columnar `ArrayBuffer` encoding (~`10–12 MB`) is deferred unless multi-panel mobile memory profiling requires it.
-- **No virtualization for DP tables:** Hard cap of `2,500` cells per approved decision.
+- **Compact high-density thresholds:**
+  - Dense graphs (`> 45` nodes) hide edge weight pills and node status sub-labels; inspector tables show the first `60` nodes.
+  - DP tables (`> 140` cells) and Floyd-Warshall matrices (`> 10` nodes) hide per-cell text tags while keeping colored inset rings and state patterns.
+  - Floyd-Warshall (`> 8` nodes) suppresses non-improving `(k, i, j)` steps so `25`-node traces remain compact.
+  - Hashing capacity growth caps at `97` slots for visualization readability.
+- **0/1 Knapsack row label indexing:** Row labels display 0-based item indices (`i0`, `i1`, …) matching `selected items: [1, 2]`, while recurrence narration references 1-based DP row index `dp[i]`.
+- **Graph undo after topology edit:** Undoing a topology/weight/direction edit restores the prior graph while keeping the cleared trace invalidated until you press `Run`.
+- **URL sharing:** Implemented for sorting workspaces only (up to `2 KB` hash payload).
+- **Memory encoding:** Uses plain typed event objects (~`286 B/event`, ~`55 MB` at `200,000` events). A compact columnar `ArrayBuffer` encoding (~`10–12 MB`) is deferred for future optimization.
+- **No DP virtualization:** Hard cap of `2,500` cells per approved design decision.
 
 ---
 
-## Static Deployment (Not Yet Published)
+## Static Deployment (Prepared, Not Yet Published)
 
-Configs are pre-wired for static export (`out/`). Do **not** publish until you are ready.
+Configs are ready for static export (`out/`). Publish only when approved:
 
-- **Vercel:** Import the GitHub repo — `vercel.json` sets `pnpm install --frozen-lockfile`, `pnpm build`, output `out`, `trailingSlash: true`, `cleanUrls: true`. Ensure Node `26` is selected in project settings.
+- **Vercel:** Import the GitHub repo — `vercel.json` configures `pnpm install --frozen-lockfile`, `pnpm build`, output `out`, `trailingSlash: true`, `cleanUrls: true`. Select Node `26`.
 - **Netlify:** Import the GitHub repo — `netlify.toml` sets `command = "pnpm build"`, `publish = "out"`, `NODE_VERSION = "26"`, `PNPM_VERSION = "10.33.4"`.
-- **GitHub Pages (manual):** `.github/workflows/deploy-pages.yml` uses `workflow_dispatch` only (never deploys automatically on push). Enable **Settings → Pages → Source: GitHub Actions**, then run the workflow manually from the **Actions** tab. *(Note: project subpaths like `/AlgoStudio/` require setting `basePath` in `next.config.ts`; root custom domains work as-is.)*
+- **GitHub Pages (manual):** `.github/workflows/deploy-pages.yml` uses `workflow_dispatch` only (never auto-deploys on push). Enable **Settings → Pages → Source: GitHub Actions**, then trigger it manually from **Actions**. *(Project subpaths like `/AlgoStudio/` require setting `basePath` in `next.config.ts`; root custom domains work as-is.)*
 - **Cloudflare Pages / any static host:** Build command `pnpm build`, output directory `out`, Node `26`, `pnpm install --frozen-lockfile`.
