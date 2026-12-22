@@ -1,0 +1,254 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #0e0f11;
+  --panel: #15171a;
+  --surface-elevated: #1c1f24;
+  --text: #e8e6e1;
+  --text-muted: #8a8f98;
+  --primary: #e8e6e1;
+  --primary-fg: #0e0f11;
+  --border: #262a30;
+  --border-strong: #343942;
+  --grid-line: rgba(38, 42, 48, 0.45);
+  --focus-ring: #e8e6e1;
+
+  --state-compare: #f5b83d;
+  --state-compare-fg: #0e0f11;
+  --state-compare-bg: #261e10;
+  --state-compare-border: rgba(245, 184, 61, 0.45);
+
+  --state-swap: #ff6b57;
+  --state-swap-fg: #0e0f11;
+  --state-swap-bg: #291614;
+  --state-swap-border: rgba(255, 107, 87, 0.45);
+
+  --state-visited: #5b9dff;
+  --state-visited-fg: #0e0f11;
+  --state-visited-bg: #141f2e;
+  --state-visited-border: rgba(91, 157, 255, 0.45);
+
+  --state-done: #4fd1a1;
+  --state-done-fg: #0e0f11;
+  --state-done-bg: #13261f;
+  --state-done-border: rgba(79, 209, 161, 0.45);
+
+  --state-idle: #4a505a;
+  --state-idle-fg: #e8e6e1;
+  --state-idle-bg: #1c1f24;
+  --state-idle-border: #343942;
+
+  --state-error: #ff6b57;
+  --state-error-bg: #291614;
+  --state-error-border: rgba(255, 107, 87, 0.45);
+
+  --backdrop: rgba(14, 15, 17, 0.72);
+  --pattern-ink: rgba(14, 15, 17, 0.32);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #f6f5f1;
+  --panel: #eceae4;
+  --surface-elevated: #e2dfd7;
+  --text: #16171a;
+  --text-muted: #525760;
+  --primary: #16171a;
+  --primary-fg: #f6f5f1;
+  --border: #d2cec4;
+  --border-strong: #b8b3a8;
+  --grid-line: rgba(120, 116, 106, 0.22);
+  --focus-ring: #16171a;
+
+  --state-compare: #9a6500;
+  --state-compare-fg: #ffffff;
+  --state-compare-bg: #fbf2da;
+  --state-compare-border: rgba(154, 101, 0, 0.45);
+
+  --state-swap: #b83222;
+  --state-swap-fg: #ffffff;
+  --state-swap-bg: #fceae7;
+  --state-swap-border: rgba(184, 50, 34, 0.45);
+
+  --state-visited: #1c5db8;
+  --state-visited-fg: #ffffff;
+  --state-visited-bg: #e7f0fc;
+  --state-visited-border: rgba(28, 93, 184, 0.45);
+
+  --state-done: #0f7653;
+  --state-done-fg: #ffffff;
+  --state-done-bg: #e3f5ee;
+  --state-done-border: rgba(15, 118, 83, 0.45);
+
+  --state-idle: #686e78;
+  --state-idle-fg: #f6f5f1;
+  --state-idle-bg: #e2dfd7;
+  --state-idle-border: #b8b3a8;
+
+  --state-error: #b83222;
+  --state-error-bg: #fceae7;
+  --state-error-border: rgba(184, 50, 34, 0.45);
+
+  --backdrop: rgba(22, 23, 26, 0.42);
+  --pattern-ink: rgba(255, 255, 255, 0.34);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-focus-ring: var(--focus-ring);
+
+  --color-compare: var(--state-compare);
+  --color-compare-fg: var(--state-compare-fg);
+  --color-compare-bg: var(--state-compare-bg);
+  --color-compare-border: var(--state-compare-border);
+
+  --color-swap: var(--state-swap);
+  --color-swap-fg: var(--state-swap-fg);
+  --color-swap-bg: var(--state-swap-bg);
+  --color-swap-border: var(--state-swap-border);
+
+  --color-visited: var(--state-visited);
+  --color-visited-fg: var(--state-visited-fg);
+  --color-visited-bg: var(--state-visited-bg);
+  --color-visited-border: var(--state-visited-border);
+
+  --color-done: var(--state-done);
+  --color-done-fg: var(--state-done-fg);
+  --color-done-bg: var(--state-done-bg);
+  --color-done-border: var(--state-done-border);
+
+  --color-idle: var(--state-idle);
+  --color-idle-fg: var(--state-idle-fg);
+  --color-idle-bg: var(--state-idle-bg);
+  --color-idle-border: var(--state-idle-border);
+
+  --color-error: var(--state-error);
+  --color-error-bg: var(--state-error-bg);
+  --color-error-border: var(--state-error-border);
+
+  --font-sans: var(--font-geist-sans), "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 20px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  *,
+  *::before,
+  *::after {
+    border-color: var(--border);
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--primary);
+    color: var(--primary-fg);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Oscilloscope measurement grid (visualization canvas only) */
+.canvas-grid {
+  background-image:
+    repeating-linear-gradient(
+      to right,
+      var(--grid-line) 0,
+      var(--grid-line) 1px,
+      transparent 1px,
+      transparent 32px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      var(--grid-line) 0,
+      var(--grid-line) 1px,
+      transparent 1px,
+      transparent 32px
+    );
+}
+
+/* Color-blind-safe non-color state patterns for visualization marks */
+.state-pattern-compare {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 3px,
+    var(--pattern-ink) 3px,
+    var(--pattern-ink) 4px
+  );
+}
+
+.state-pattern-swap {
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      transparent,
+      transparent 3px,
+      var(--pattern-ink) 3px,
+      var(--pattern-ink) 4px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 3px,
+      var(--pattern-ink) 3px,
+      var(--pattern-ink) 4px
+    );
+}
+
+.state-pattern-visited {
+  background-image: radial-gradient(var(--pattern-ink) 1px, transparent 1px);
+  background-size: 5px 5px;
+}
+
+.state-pattern-done {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 4px,
+    var(--pattern-ink) 4px,
+    var(--pattern-ink) 5px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
