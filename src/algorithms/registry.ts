@@ -2,6 +2,7 @@ import type { SortingAlgorithmDefinition } from './sorting/types';
 import type { LinearStructureDefinition } from './linear/types';
 import type { GraphAlgorithmDefinition } from './graphs/types';
 import type { TreeStructureDefinition } from './trees/types';
+import type { HashStructureDefinition } from './hashing/types';
 import { BUBBLE_SORT } from './sorting/bubble';
 import { COUNTING_SORT } from './sorting/counting';
 import { HEAP_SORT } from './sorting/heap';
@@ -22,6 +23,8 @@ import { AVL_STRUCTURE } from './trees/avl';
 import { BINARY_HEAP_STRUCTURE } from './trees/binary-heap';
 import { BST_STRUCTURE } from './trees/bst';
 import { TRIE_STRUCTURE } from './trees/trie';
+import { LINEAR_PROBING_STRUCTURE } from './hashing/linear-probing';
+import { SEPARATE_CHAINING_STRUCTURE } from './hashing/separate-chaining';
 
 const SORTING_LIST: readonly SortingAlgorithmDefinition[] = [
   BUBBLE_SORT,
@@ -101,4 +104,21 @@ export function getTreeStructure(id: string): TreeStructureDefinition | undefine
 
 export function listTreeStructures(): readonly TreeStructureDefinition[] {
   return TREE_LIST;
+}
+
+const HASH_LIST: readonly HashStructureDefinition[] = [
+  SEPARATE_CHAINING_STRUCTURE,
+  LINEAR_PROBING_STRUCTURE,
+];
+
+const HASH_REGISTRY = new Map<string, HashStructureDefinition>(
+  HASH_LIST.map((def) => [def.meta.id, def]),
+);
+
+export function getHashStructure(id: string): HashStructureDefinition | undefined {
+  return HASH_REGISTRY.get(id);
+}
+
+export function listHashStructures(): readonly HashStructureDefinition[] {
+  return HASH_LIST;
 }
