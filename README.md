@@ -10,7 +10,7 @@ An interactive, client-only **DSA visualization workbench** built like an oscill
   - **Hashing (2):** Separate Chaining, Linear Probing
   - **Graphs (8) + Interactive Editor:** BFS, DFS, Dijkstra, Bellman-Ford, Floyd-Warshall, Prim, Kruskal, Topological Sort
   - **Dynamic Programming (5):** 0/1 Knapsack, LCS, LIS (`O(n²)`), Coin Change (`min` & `ways`), Matrix Chain Multiplication
-- **Frozen `src/core/`:** Zero edits to `src/core/` across Phases 3–10 (only `PlayerController.attach()` added during pre-Phase 7 stabilization).
+- **Engine stability:** All `31` catalog modules added after Phase 2 (plus `/compare`) required zero engine edits. `src/core/` had only **one** post-Phase 2 commit (`3452d00`: `src/core/player.ts`, `+13 / -2` lines), adding idempotent `PlayerController.attach()` and guarding `dispose()` for React StrictMode remounts.
 
 ## Screenshots
 
