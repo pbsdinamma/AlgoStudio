@@ -1,5 +1,7 @@
 # AlgoStudio
 
+**Live demo:** https://algo-studio-three.vercel.app/
+
 An interactive, client-only **DSA visualization workbench** built like an oscilloscope for algorithms. Every algorithm records a deterministic trace of invertible events once inside a Web Worker; playback, rewind, scrubbing, and side-by-side comparisons move a single cursor through that trace without ever re-running the algorithm.
 
 - **No backend, database, or accounts.** Everything runs in the browser as a Next.js static export (`output: 'export'`, `37` prerendered static routes).
@@ -157,11 +159,13 @@ flowchart LR
 
 ---
 
-## Static Deployment (Prepared, Not Yet Published)
+## Deployment
 
-Configs are ready for static export (`out/`). Publish only when approved:
+**Live on Vercel:** https://algo-studio-three.vercel.app/
 
-- **Vercel:** Import the GitHub repo — `vercel.json` configures `pnpm install --frozen-lockfile`, `pnpm build`, output `out`, `trailingSlash: true`, `cleanUrls: true`. Select Node `26`.
+Configs are also ready for other static hosts (`out/`):
+
+- **Vercel (Live):** `vercel.json` sets `"framework": null`, `pnpm install --frozen-lockfile`, `pnpm build`, output `out`, `trailingSlash: true`, `cleanUrls: true` (Node `26.x`).
 - **Netlify:** Import the GitHub repo — `netlify.toml` sets `command = "pnpm build"`, `publish = "out"`, `NODE_VERSION = "26"`, `PNPM_VERSION = "10.33.4"`.
 - **GitHub Pages (manual):** `.github/workflows/deploy-pages.yml` uses `workflow_dispatch` only (never auto-deploys on push). Enable **Settings → Pages → Source: GitHub Actions**, then trigger it manually from **Actions**. *(Project subpaths like `/AlgoStudio/` require setting `basePath` in `next.config.ts`; root custom domains work as-is.)*
 - **Cloudflare Pages / any static host:** Build command `pnpm build`, output directory `out`, Node `26`, `pnpm install --frozen-lockfile`.
